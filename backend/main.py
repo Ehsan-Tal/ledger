@@ -1,0 +1,133 @@
+"""Controller: FastAPI routes. Validates, delegates to services, returns JSON."""
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from fastapi.staticfiles import StaticFiles
+from . import db, images, query, services as svc
+from .routes_extra import router, tx, Body
+
+app = FastAPI(title="DD Ledger")
+db.init()
+images.IMG_DIR.mkdir(parents=True, exist_ok=True)
+with tx() as _c: images.repair_thumbs(_c)
+app.include_router(router)
+app.mount('/images', StaticFiles(directory=images.IMG_DIR), name='images')
+
+@app.get("/api/types")
+def types():
+    with tx() as c:
+        return {"types": [dict(r) for r in c.execute("SELECT * FROM type")],
+                "subtypes": [dict(r) for r in c.execute("SELECT * FROM subtype ORDER BY name")]}
+
+@app.get("/api/items")
+def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15):
+    if per_page not in (6, 15, 30, 60, 90): raise HTTPException(400, "per_page must be 6/15/30/60/90")
+    with tx() as c: return query.list_items(c, type, view, q, page, per_page)
+
+@app.post("/api/items")
+def create(b: Body):
+    with tx() as c: return svc.create_item(c, b.model_dump())
+
+@app.get("/api/items/{iid}")
+def one(iid: str):
+    with tx() as c:
+        it = svc.get_item(c, iid)
+        if not it: raise HTTPException(404)
+        it["can_reclose"] = bool(c.execute("SELECT 1 FROM item_history WHERE item_id=? AND restored_at IS NULL", (iid,)).fetchone())
+        return it
+
+@app.patch("/api/items/{iid}")
+def patch(iid: str, b: Body):
+    with tx() as c: return svc.update_item(c, iid, b.model_dump())
+
+@app.delete("/api/items/{iid}")
+def delete(iid: str):
+    with tx() as c: c.execute("DELETE FROM item WHERE item_id=?", (iid,)); return {"ok": True}
+
+@app.post("/api/items/{iid}/press")
+def press(iid: str):
+    with tx() as c: return svc.press(c, iid)
+
+@app.post("/api/items/{iid}/event")
+def event(iid: str, kind: str = "want"):
+    if kind not in ("press", "want"): raise HTTPException(400, "kind must be press or want")
+    with tx() as c:
+        it = svc.get_item(c, iid); svc.log_event(c, iid, svc.event_message(c, it, kind)); return it
+
+@app.post("/api/items/{iid}/finish")
+def finish(iid: str):
+    with tx() as c: return svc.finish(c, iid)
+
+@app.post("/api/items/{iid}/reopen")
+def reopen(iid: str):
+    with tx() as c: return svc.reopen(c, iid)
+
+@app.post("/api/items/{iid}/reclose")
+def reclose(iid: str):
+    with tx() as c: return svc.reclose(c, iid)
+
+@app.get("/api/items/{iid}/events")  # lazy loaded, newest first
+def events(iid: str, before: str | None = None, limit: int = 20):
+    with tx() as c:
+        sql = "SELECT * FROM item_events WHERE item_id=?" + (" AND occurred_at<?" if before else "") + " ORDER BY occurred_at DESC LIMIT ?"
+        args = [iid] + ([before] if before else []) + [limit]
+        return [dict(r) for r in c.execute(sql, args)]
+
+class Note(BaseModel):
+    note: str
+
+@app.post("/api/items/{iid}/notes")  # a note is its own event
+def add_note(iid: str, n: Note):
+    if len(n.note) > 140: raise HTTPException(400, "Max 140 characters")
+    with tx() as c:
+        t = db.now(); eid = db.uid()
+        c.execute("INSERT INTO item_events VALUES(?,?,?,?,?,?)", (eid, iid, t, "Note", n.note, t))
+        return {"item_event_id": eid}
+
+@app.delete("/api/events/{eid}/note")  # immutable text; deletable only
+def del_note(eid: str):
+    with tx() as c: c.execute("UPDATE item_events SET note=NULL WHERE item_event_id=?", (eid,)); return {"ok": True}
+
+@app.post("/api/subtypes")
+def new_subtype(b: Body):
+    d = b.model_dump()
+    with tx() as c:
+        sid = db.uid()
+        c.execute("INSERT INTO subtype VALUES(?,?,?,?,?)", (sid, d["type_id"], d["name"], d.get("unit"), d.get("subunit")))
+        return {"subtype_id": sid}
+
+@app.patch("/api/subtypes/{sid}")
+def edit_subtype(sid: str, b: Body):
+    d = {k: v for k, v in b.model_dump().items() if k in ("name", "unit", "subunit")}
+    with tx() as c:
+        for k, v in d.items(): c.execute(f"UPDATE subtype SET {k}=? WHERE subtype_id=?", (v, sid))
+        return {"ok": True}
+
+@app.delete("/api/subtypes/{sid}")
+def del_subtype(sid: str):
+    with tx() as c: c.execute("DELETE FROM subtype WHERE subtype_id=?", (sid,)); return {"ok": True}
+
+@app.get("/api/franchises")
+def franchises():
+    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM franchise WHERE finalized=0 ORDER BY name")]
+
+@app.get("/api/series")
+def series(franchise_id: str):
+    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM series WHERE franchise_id=? ORDER BY name", (franchise_id,))]
+
+@app.post("/api/franchises")  # a franchise always gets a default series
+def new_franchise(b: Body):
+    name = b.model_dump().get("name")
+    if not name: raise HTTPException(400, "Name required")
+    with tx() as c:
+        fid, sid = db.uid(), db.uid()
+        c.execute("INSERT INTO franchise(franchise_id,name) VALUES(?,?)", (fid, name))
+        c.execute("INSERT INTO series(series_id,name,franchise_id) VALUES(?,?,?)", (sid, f"{name}: The Main Series", fid))
+        return {"franchise_id": fid, "series_id": sid}
+
+@app.get("/")
+def index(): return FileResponse(Path(__file__).parent.parent / "frontend" / "index.html")

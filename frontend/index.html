@@ -1,0 +1,192 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>DD Ledger</title>
+<style>
+:root{--pad:8px;--bg:#fff;--fg:#222;--card:#f3f3f3;--accent:#c2410c;--purple:#8b5cf6;--green:#22c55e;--yellow:#eab308;--sand:#d6b98c}
+[data-theme=morning]{--bg:#f4ecd8;--fg:#4a3b2a;--card:#e8dcc0}
+[data-theme=dark]{--bg:#16161a;--fg:#e6e6e6;--card:#25252b}
+*{box-sizing:border-box}body{margin:0;padding:var(--pad);background:var(--bg);color:var(--fg);font:15px system-ui;text-align:center}
+nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}nav button,button{background:none;border:1px solid #8884;color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer}
+nav b{color:var(--accent)}nav .short span{display:none}
+.bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}input,select{background:var(--card);color:inherit;border:1px solid #8884;border-radius:6px;padding:4px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.card{min-width:min(var(--cmw,120px),100%);max-width:min(var(--cxw,400px),100%);min-height:var(--cmh,80px);max-height:var(--cxh,300px);background:var(--card);border-radius:8px;padding:8px 8px 8px 14px;position:relative;cursor:pointer;overflow:hidden;user-select:none}
+.card .t,.card small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--s,transparent)}
+.noact{animation:noact 1s ease-in-out}@keyframes noact{0%,100%{transform:none}25%{transform:perspective(600px) translateZ(-120px)}55%{transform:perspective(600px) translateZ(-120px) rotate(8deg) translateX(18px)}78%{transform:perspective(600px) translateZ(-120px) rotate(-6deg) translateX(-14px)}}
+#toasts{position:fixed;bottom:12px;left:0;right:0;display:grid;justify-items:center;pointer-events:none}
+.toast{grid-area:1/1;background:#000c;color:#fff;padding:8px 14px;border-radius:8px;pointer-events:auto;animation:fade 2s forwards}
+@keyframes fade{70%{opacity:1}100%{opacity:0}}
+dialog{background:var(--bg);color:var(--fg);border:1px solid #8886;border-radius:10px;max-width:640px;width:92%}
+dialog label{display:block;text-align:left;margin:4px 0}dialog input:not([type=checkbox]),dialog select{width:100%}
+.card img{max-width:100%;max-height:calc(var(--cxh,300px) - 70px);width:auto;height:auto;display:block;margin:0 auto 4px;object-fit:contain}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media(max-width:420px){.g2{grid-template-columns:1fr}}
+canvas{position:fixed;inset:0;pointer-events:none}hr{opacity:.3}
+</style></head><body>
+<nav id="tabs"></nav><div class="bar"><button id="theme"></button></div><main id="main"></main>
+<div id="toasts"></div><canvas id="cv"></canvas><dialog id="dlg"></dialog>
+<script>
+const PAGE_PADDING=8; document.documentElement.style.setProperty('--pad',PAGE_PADDING+'px');
+const CARD_MINIMUM_DIMENSIONS={w:120,h:80},CARD_MAXIMUM_DIMENSIONS={w:300,h:300};
+{const r=document.documentElement.style;r.setProperty('--cmw',CARD_MINIMUM_DIMENSIONS.w+'px');r.setProperty('--cmh',CARD_MINIMUM_DIMENSIONS.h+'px');r.setProperty('--cxw',CARD_MAXIMUM_DIMENSIONS.w+'px');r.setProperty('--cxh',CARD_MAXIMUM_DIMENSIONS.h+'px')}
+const $=s=>document.querySelector(s), api=async(u,m='GET',b)=>{const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j};
+// themes: morning 03-07, light 07-18, dark 18-03; toggle cycles
+const MODES=['morning','light','dark'];let mode=(h=>h>=3&&h<7?'morning':h>=7&&h<18?'light':'dark')(new Date().getHours());
+function setMode(m){mode=m;document.documentElement.dataset.theme=m;$('#theme').textContent='Mode: '+m}
+$('#theme').onclick=()=>{setMode(MODES[(MODES.indexOf(mode)+1)%3]);api('config','PUT',{mode}).catch(()=>{})};setMode(mode);
+// toasts: newer over older, fade in 2s, dismiss by interaction
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;
+ ['click','touchstart'].forEach(e=>t.addEventListener(e,()=>t.remove()));t.onanimationend=()=>t.remove();$('#toasts').append(t)}
+// confetti
+function confetti(){const cv=$('#cv'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+ const ps=Array.from({length:120},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14,c:`hsl(${Math.random()*360},90%,60%)`}));let f=0;
+ (function s(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;x.fillStyle=p.c;x.fillRect(p.x,p.y,6,6)});if(++f<90)requestAnimationFrame(s);else x.clearRect(0,0,cv.width,cv.height)})()}
+// layout config (tabs composable; persisted in localStorage — settings UI is a TODO)
+const SECTIONS=['reading','daily','doing','watching','listening'];
+let TABS=JSON.parse(localStorage.tabs||'null')||[{name:'Library',sections:SECTIONS},{name:'Collections',sections:['franchises','series']},{name:'Debug',sections:['all']}];
+let tab=0;const state={};
+function renderTabs(){const n=$('#tabs');n.innerHTML='';TABS.forEach((t,i)=>{const b=document.createElement('button');
+ b.innerHTML=`<b>${t.name[0]}</b><span>${t.name.slice(1)}</span>`;b.onclick=()=>{tab=i;renderTabs();renderMain()};n.append(b)});
+ const g=document.createElement('button');g.textContent='⚙';g.onclick=()=>{tab=-1;renderMain()};n.append(g);n.classList.toggle('short',innerWidth<420)}
+addEventListener('resize',renderTabs);
+async function renderMain(){const m=$('#main');m.innerHTML='';if(tab<0)return renderSettings(m);
+ for(const s of TABS[tab].sections){const el=document.createElement('section');el.innerHTML=`<h1>${s[0].toUpperCase()+s.slice(1)}</h1><div class=bar></div><div class=grid></div><div class="bar pg"></div><br><hr><br>`;
+  m.append(el);const st=state[s]??={view:1,page:1,per:15,q:''};buildSection(el,s,st)}
+ m.insertAdjacentHTML('beforeend','<p>end of thing. bye.</p>')}
+async function buildSection(el,s,st){const bar=el.querySelector('.bar'),grid=el.querySelector('.grid'),pg=el.querySelector('.pg');
+ bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${[1,2,3,4].map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
+ const [q,vw,nw,vb]=bar.children;vb.onclick=()=>viewEdit(s,st.view,()=>buildSection(el,s,st));q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
+ nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,s,()=>buildSection(el,s,st));
+ const co=COLL[s];if(st.pv!==st.view){const sp=await api(`views/${s}/${st.view}`);st.per=sp.per_page;st.press=sp.press;st.pv=st.view}const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;const r=co?await api(`collections/${co}?${qs}`):await api(`items?${s!='all'?'type='+s+'&':''}${qs}`);
+ grid.innerHTML='';r.items.forEach(it=>grid.append(card(it,s,()=>buildSection(el,s,st))));
+ const pages=Math.max(1,Math.ceil(r.total/st.per));
+ pg.innerHTML=`<button>◀</button> ${st.page}/${pages} (${r.total}) <button>▶</button><select>${[6,15,30,60,90].map(n=>`<option ${n==st.per?'selected':''}>${n}</option>`).join('')}</select>`;
+ pg.children[0].onclick=()=>{if(st.page>1){st.page--;buildSection(el,s,st)}};pg.children[1].onclick=()=>{if(st.page<pages){st.page++;buildSection(el,s,st)}};
+ pg.children[2].onchange=e=>{st.per=+e.target.value;st.page=1;api(`views/${s}/${st.view}`,'PUT',{per_page:st.per});buildSection(el,s,st)}}
+const COL={purple:'var(--purple)',green:'var(--green)',yellow:'var(--yellow)',sand:'var(--sand)'};
+const fmt=d=>{if(!d)return'';const t=new Date(d),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),diff=Math.round((day(n)-day(t))/864e5);
+ if(diff==0)return'Today';if(diff==1)return'Yesterday';if(diff>1&&diff<7)return'Last '+t.toLocaleDateString('en',{weekday:'long'});
+ const o={month:'short',day:'numeric'};if(t.getFullYear()!=n.getFullYear())o.year='numeric';return t.toLocaleDateString('en',o)};
+function card(it,s,reload){if(COLL[s])return collCard(it,COLL[s],reload);const c=document.createElement('div');c.className='card';c.style.setProperty('--s',COL[it.strip]||'transparent');
+ c.innerHTML=`${it.cover?`<img src="/images/${it.cover}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed)')}</span>${it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}${it.finished?`<small>Finished ${fmt(it.finished)}</small>`:''}${it.link?`<small><a href="${esc(it.link)}" target=_blank rel="noopener noreferrer">link</a></small>`:''}`;
+ let held;c.onclick=e=>{if(e.target.tagName=='A'||held)return;runPress(it,s,c,reload)};
+ c.oncontextmenu=e=>{e.preventDefault();edit(it.item_id,s,reload)};
+ c.ontouchstart=()=>{held=0;c._t=setTimeout(()=>{held=1;edit(it.item_id,s,reload)},600)};c.ontouchend=c.ontouchmove=()=>clearTimeout(c._t);return c}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dmy=d=>d?(x=>`${String(x.getDate()).padStart(2,'0')}-${String(x.getMonth()+1).padStart(2,'0')}-${x.getFullYear()}`)(new Date(d)):'';
+async function edit(id,s,reload){const T=await api('types');const it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==s)?.type_id,active:1,consumable:1,measurable:1};
+ const d=$('#dlg');const f=(k,l,v=it[k])=>`<label>${l}<input name=${k} value="${esc(v)}"></label>`;
+ const ck=k=>`<label><input type=checkbox name=${k} ${it[k]?'checked':''}> ${k[0].toUpperCase()+k.slice(1)}</label>`;
+ const sub=T.subtypes.filter(x=>x.type_id==it.type_id);
+ const frs=await api('franchises'),cur=it.franchise_id&&!frs.some(f=>f.franchise_id==it.franchise_id)?await api('collections/franchise/'+it.franchise_id):null,sers=it.franchise_id?await api('series?franchise_id='+it.franchise_id):[],sib=id?await api(`item-search?type_id=${it.type_id}&exclude=${id}`):[];
+ const sel=(k,l,o)=>`<label>${l}<select name=${k}><option value="">—</option>${o.map(([v,t])=>`<option value="${v}" ${v==it[k]?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+ const sr=sel('franchise_id','Franchise',[...frs.map(f=>[f.franchise_id,f.name]),...(cur?[[cur.franchise_id,cur.name+' (finalized)']]:[])])+sel('series_id','Series',sers.map(x=>[x.series_id,x.name])),pn=id?sel('previous_item_id','Previous item',sib.map(x=>[x.item_id,x.name]))+sel('next_item_id','Next item',sib.map(x=>[x.item_id,x.name])):'';
+ d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} item</h3>${id?'<div id=cov></div>':''}<label>Name<input name=name value="${esc(it.name)}"></label><label>Link<input name=link value="${esc(it.link)}"></label>
+  <div class=g2>${sr}</div><div class=g2><label>Subtype<select name=subtype_id><option value="">\u2014</option>${sub.map(x=>`<option value="${x.subtype_id}" ${x.subtype_id==it.subtype_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>${pn}
+  ${f('started','Started (DD-MM-YYYY)',dmy(it.started))}${f('latest','Latest (DD-MM-YYYY)',dmy(it.latest))}${f('finished','Finished (DD-MM-YYYY)',dmy(it.finished))}
+  <span data-s=cm>${f('increment','Increment')}</span><span data-s=cm>${f('cumulative','Cumulative')}</span><span data-s=c>${f('total','Total')}</span>${ck('active')}${ck('consumable')}${ck('measurable')}</div>
+  <p><button value=save>Save Changes</button> ${id?'<button value=finish>Finish</button>'+(it.can_reclose?'<button value=reclose>Reclose</button>':'<button value=reopen>Reopen</button>')+'<button value=del>Delete</button>':''} <button value=x>Close</button></p>
+  ${id?'<h4>Events</h4><input id=nt maxlength=140 placeholder="Add a note (140 max)"><button value=note>Add</button><div id=ev></div>':''}</form>`;
+ d.showModal();
+ if(id)loadEv(id,null);if(id)coverUI($('#cov'),'item',id);
+ const vis=()=>{const F=d.querySelector('form'),c=F.consumable.checked,m=F.measurable.checked;d.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s=='cm'?!(c||m):!c)};
+ d.querySelectorAll('[name=consumable],[name=measurable]').forEach(x=>x.onchange=vis);vis();
+ const nt=$('#nt');if(nt)nt.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nt.nextElementSibling.click()}};
+ const fs=d.querySelector('[name=franchise_id]'),ss=d.querySelector('[name=series_id]');ss.disabled=!fs.value;
+ fs.onchange=async()=>{ss.innerHTML='<option value="">\u2014</option>';ss.disabled=!fs.value;if(fs.value)(await api('series?franchise_id='+fs.value)).forEach(x=>ss.add(new Option(x.name,x.series_id)))};
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
+  const body={};new FormData(e.target).forEach((v,k)=>body[k]=v===''?null:v);if(!('series_id' in body))body.series_id=null;
+  ['active','consumable','measurable'].forEach(k=>body[k]=e.target[k].checked?1:0);
+  ['increment','cumulative','total'].forEach(k=>body[k]=body[k]==null?null:+body[k]);delete body.nt;
+  try{if(a=='save'){id?await api('items/'+id,'PATCH',body):await api('items',"POST",{...body,type_id:it.type_id});toast('Saved')}
+   else if(a=='finish'){const r=await api(`items/${id}/finish`,'POST');confetti();
+   if(r.next_item_id&&confirm('Open the next item?')){d.close();reload();return edit(r.next_item_id,s,reload)}
+   if(!r.next_item_id&&confirm(`Is there another after this? Create "${r.suggested_name}"?`)){const n=await api(`items/${id}/continue`,'POST');d.close();reload();return edit(n.item_id,s,reload)}}
+   else if(a=='reopen'||a=='reclose')await api(`items/${id}/${a}`,'POST');
+   else if(a=='del'&&confirm('Delete?'))await api('items/'+id,'DELETE');
+   else if(a=='note'){await api(`items/${id}/notes`,'POST',{note:$('#nt').value});e.preventDefault();loadEv(id,null);$('#nt').value='';return}
+  }catch(x){e.preventDefault();toast(x.message);return}d.close();reload()}}
+async function loadEv(id,before){const ev=await api(`items/${id}/events?limit=10`+(before?'&before='+before:''));
+ $('#ev').innerHTML=ev.map(e=>`<div><small>${fmt(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
+const COLL={franchises:'franchise',series:'series'};
+async function coverUI(box,kind,id){const c=await api(`cover/${kind}/${id}`);
+ box.innerHTML=(c.cover?`<img src="/images/${c.cover}" style="max-width:min(100%,400px);max-height:300px;object-fit:contain"><br><small>${c.from!=kind?'Inherited from '+c.from+' \u00b7 ':''}<a target=_blank href="/images/${c.original}">original</a></small><br>`:'')+`<input id=cu placeholder="Image URL"><button type=button id=cf>Fetch</button> <input type=file id=cp accept="image/*"> <button type=button id=cr>Remove</button>`;
+ const go=async p=>{try{await p;toast('Cover updated');coverUI(box,kind,id)}catch(x){toast(x.message)}};
+ box.querySelector('#cf').onclick=()=>go(api(`cover/${kind}/${id}/url`,'POST',{url:box.querySelector('#cu').value}));
+ box.querySelector('#cp').onchange=e=>{const fd=new FormData();fd.append('file',e.target.files[0]);go(fetch(`/api/cover/${kind}/${id}/upload`,{method:'POST',body:fd}).then(r=>{if(!r.ok)throw new Error('Upload failed')}))};
+ box.querySelector('#cr').onclick=()=>go(api(`cover/${kind}/${id}`,'DELETE'))}
+function collCard(it,kind,reload){const c=document.createElement('div');c.className='card';c.style.setProperty('--s',COL[it.strip]||'transparent');
+ c.innerHTML=`${it.cover?`<img src="/images/${it.cover}" alt="">`:''}<span class=t>${esc(it.name)}</span>${it.started?`<small>Started ${fmt(it.started)}</small>`:''}${it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}`;
+ const open=()=>collEdit(it[kind+'_id'],kind,reload);
+ c.onclick=()=>runPress(it,kind=='franchise'?'franchises':'series',c,reload,kind);
+ c.oncontextmenu=e=>{e.preventDefault();open()};c.ontouchstart=()=>{c._t=setTimeout(open,600)};c.ontouchend=c.ontouchmove=()=>clearTimeout(c._t);return c}
+async function collEdit(id,kind,reload){const d=$('#dlg');const it=id?await api(`collections/${kind}/${id}`):{name:''};const frs=kind=='series'?await api('franchises'):[];
+ d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} ${kind}</h3>${id?'<div id=cov></div>':''}<label>Name<input name=name value="${esc(it.name)}"></label>
+ ${kind=='franchise'?`<label><input type=checkbox name=finalized ${it.finalized?'checked':''}> Finalized</label>`:`<label>Franchise<select name=franchise_id>${frs.map(f=>`<option value="${f.franchise_id}" ${f.franchise_id==it.franchise_id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>`}
+ <p><button value=save>Save Changes</button>${id?'<button value=del>Delete</button>':''}<button value=x>Close</button></p>
+ ${id?`<h4>${kind=='franchise'?'Series':'Items'}</h4>`+it.backlinks.map(b=>`<div><small>${esc(b.name)}</small></div>`).join(''):''}</form>`;
+ d.showModal();if(id)coverUI($('#cov'),kind,id);
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
+  const fd=new FormData(e.target),body={name:fd.get('name')};kind=='franchise'?body.finalized=fd.has('finalized')?1:0:body.franchise_id=fd.get('franchise_id');
+  try{if(a=='save')await api(id?`collections/${kind}/${id}`:`collections/${kind}`,id?'PATCH':'POST',body);else if(a=='del'&&confirm('Delete?'))await api(`collections/${kind}/${id}`,'DELETE');d.close();reload()}catch(x){toast(x.message)}}}
+const SC={purple:'#8b5cf6',green:'#22c55e',yellow:'#eab308',sand:'#d6b98c'};
+function applyColors(cfg){for(const k in SC)document.documentElement.style.setProperty('--'+k,cfg['color_'+k]||SC[k])}
+const put=b=>api('config','PUT',b);
+async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-meta'),api(`views/${s}/${n}`)]);const d=$('#dlg'),sp={sorts:V.sorts,filter:V.filter,press:V.press},keys=Object.keys(M.fields);
+ const opt=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
+ const node=(g,parent)=>{const el=document.createElement('div');el.style.cssText='border-left:2px solid #8886;margin:4px 0 4px 8px;padding-left:6px;text-align:left';
+  if(g.children){el.innerHTML=`<select>${opt(['and','or'],g.op)}</select> <button type=button class=ac>+ condition</button><button type=button class=ag>+ group</button>${parent?'<button type=button class=x>\u2715</button>':''}`;
+   el.querySelector('select').onchange=e=>g.op=e.target.value;
+   el.querySelector('.ac').onclick=()=>{g.children.push({field:'name',op:'not_empty'});draw()};
+   el.querySelector('.ag').onclick=()=>{g.children.push({op:'and',children:[]});draw()};
+   g.children.forEach(ch=>el.append(node(ch,g)))}
+  else{const k=M.fields[g.field];el.innerHTML=`<select class=f>${opt(keys,g.field)}</select><select class=o>${opt(M.ops[k],g.op)}</select><span class=v></span><button type=button class=x>\u2715</button>`;const v=el.querySelector('.v');
+   if(k=='select'&&['show','hide'].includes(g.op)){const sl=document.createElement('select');sl.multiple=true;sl.innerHTML=(M.options[g.field]||[]).map(o=>`<option ${(g.value||[]).includes(o)?'selected':''}>${esc(o)}</option>`).join('');sl.onchange=()=>g.value=[...sl.selectedOptions].map(o=>o.value);v.append(sl)}
+   if(k=='date'&&['within','older'].includes(g.op)){g.value??={n:2,unit:'weeks'};v.innerHTML=`<input type=number min=0 style="width:4em" value=${g.value.n}><select>${opt(['days','weeks','months'],g.value.unit)}</select>`;v.children[0].oninput=e=>g.value.n=+e.target.value;v.children[1].onchange=e=>g.value.unit=e.target.value}
+   el.querySelector('.f').onchange=e=>{g.field=e.target.value;g.op=M.ops[M.fields[g.field]][0];g.value=null;draw()};
+   el.querySelector('.o').onchange=e=>{g.op=e.target.value;g.value=null;draw()}}
+  const x=el.querySelector(':scope > .x');if(x)x.onclick=()=>{parent.children.splice(parent.children.indexOf(g),1);draw()};return el};
+ const draw=()=>{d.innerHTML=`<form method=dialog><h3>View ${n} \u2014 ${s}</h3><div ${COLL[s]?'hidden':''}><h4>Sort (max 10)</h4><div id=so></div><button type=button id=as>+ sort</button><h4>Filter</h4><div id=fl></div></div><h4>Press action</h4><div id=pa></div><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
+  const so=$('#so');so.innerHTML=sp.sorts.map((x,i)=>`<div><select data-i=${i} data-k=field>${opt(keys,x.field)}</select><select data-i=${i} data-k=dir>${opt(['asc','desc'],x.dir)}</select><select data-i=${i} data-k=nulls>${opt(['first','last'],x.nulls||'last')}</select><button type=button data-rm=${i}>\u2715</button></div>`).join('');
+  so.onchange=e=>{if(e.target.dataset.k)sp.sorts[e.target.dataset.i][e.target.dataset.k]=e.target.value};
+  so.onclick=e=>{if(e.target.dataset.rm!=null){sp.sorts.splice(+e.target.dataset.rm,1);draw()}};
+  $('#as').onclick=()=>{if(sp.sorts.length<10){sp.sorts.push({field:'name',dir:'asc',nulls:'last'});draw()}else toast('At most 10 sort levels')};
+  $('#fl').append(node(sp.filter,null));
+  $('#pa').innerHTML=(COLL[s]?['confetti','noaction','google']:Object.keys(PRESS_LABELS)).map(k=>`<label><input type=checkbox data-p=${k} ${sp.press.includes(k)?'checked':''}> ${PRESS_LABELS[k]}</label>`).join('');
+  $('#pa').onchange=e=>{const k=e.target.dataset.p;sp.press=sp.press.filter(x=>x!=k);if(e.target.checked)sp.press.push(k)};
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
+   try{if(a=='save')await api(`views/${s}/${n}`,'PUT',sp);else if(!confirm('Reset this view to its default?'))return;else await api(`views/${s}/${n}`,'DELETE');d.close();state[s].pv=null;reload();toast(a=='save'?'View saved':'View reset')}catch(x){toast(x.message)}}};
+ draw();d.showModal()}
+async function renderSettings(m){const cfg=await api('config');
+ m.innerHTML=`<h1>Settings</h1><h2>Coloring</h2><p>Mode <input type=range id=md min=0 max=2 value=${MODES.indexOf(mode)}> <span id=mn>${mode}</span></p>
+ <p>${Object.keys(SC).map(k=>`${k} <input type=color data-k=${k} value="${cfg['color_'+k]||SC[k]}">`).join(' ')} <button id=cres>Reset colors</button></p>
+ <h2>Restore data</h2><p><button id=ez>Export everything (zip)</button></p><p>Import zip (replaces all data): <input type=file id=iz accept=".zip"></p>
+ <h2>CSV (items only)</h2><p><a href="/api/export/csv"><button>Export items (csv)</button></a> <a href="/api/export/types-csv"><button>Export types &amp; subtypes (csv)</button></a></p><p>Import csv: <input type=file id=ic accept=".csv"></p>
+ <h2>Jobs</h2><div id=jobs></div><div id=res></div>`;
+ $('#md').oninput=e=>{setMode(MODES[e.target.value]);$('#mn').textContent=mode;put({mode})};
+ m.querySelectorAll('input[type=color]').forEach(i=>i.onchange=async()=>applyColors(await put({['color_'+i.dataset.k]:i.value})));
+ $('#cres').onclick=async()=>{applyColors(await put(Object.fromEntries(Object.keys(SC).map(k=>['color_'+k,null]))));renderSettings(m)};
+ const start=async(kind,f)=>{const fd=new FormData();if(f)fd.append('file',f);const r=await fetch('/api/jobs/'+kind,{method:'POST',body:fd});if(!r.ok){toast((await r.json()).detail||'Failed');return}poll()};
+ $('#ez').onclick=()=>start('zip-export');
+ $('#iz').onchange=e=>confirm('This replaces ALL current data. Continue?')&&start('zip-import',e.target.files[0]);
+ $('#ic').onchange=e=>start('csv-import',e.target.files[0]);
+ poll()}
+async function poll(){const box=$('#jobs');if(!box)return;const js=await api('jobs');
+ box.innerHTML=js.map(j=>`<div><b>${j.kind}</b> ${j.status} ${j.status=='running'&&j.eta!=null?`(~${Math.ceil(j.eta)}s left)`:j.finished?`(${j.elapsed}s)`:''}<br><progress max=1 value=${j.progress}></progress>
+  ${j.status=='done'&&j.kind=='zip-export'?`<a href="/api/jobs/${j.id}/download"><button>Download</button></a>`:''}${j.status=='done'&&j.kind=='csv-import'?`<button data-r=${j.id}>Show result</button>`:''}
+  <details><summary>Log</summary><pre style="text-align:left;white-space:pre-wrap">${esc(j.log.join('\n'))}</pre></details></div>`).join('');
+ box.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>showCsv((await api('jobs/'+b.dataset.r)).result));
+ if(js.some(j=>j.status=='queued'||j.status=='running'))setTimeout(poll,700)}
+function showCsv(r){const rows=[...r.failed.map(f=>[f.line,'failed',f.error,JSON.stringify(f.row)]),...r.dropped.map(d=>[d.line,'dropped',d.column,d.value])];
+ $('#res').innerHTML=`<p>Inserted ${r.inserted}, updated ${r.updated}, failed ${r.failed.length}.${r.dropped_columns.length?' Dropped columns: '+esc(r.dropped_columns.join(', ')):''}</p>`+r.failed.map(f=>`<p style="color:#b45309;background:#fef3c7;border-radius:6px">Line ${f.line}: ${esc(f.error)}</p>`).join('')+r.dropped.map(d=>`<p><small>Line ${d.line}: dropped ${esc(d.column)} = ${esc(d.value)}</small></p>`).join('');
+ if(rows.length){const b=document.createElement('button');b.textContent='Download problems (csv)';b.onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const u=URL.createObjectURL(new Blob([['line,kind,detail,data',...rows.map(r=>r.map(q).join(','))].join('\n')],{type:'text/csv'}));Object.assign(document.createElement('a'),{href:u,download:'import-problems.csv'}).click()};$('#res').append(b)}}
+api('config').then(cfg=>{applyColors(cfg);if(cfg.mode)setMode(cfg.mode)}).catch(()=>{});
+const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',google:'Open Google search'};
+async function runPress(it,s,c,reload,kind){const a=state[s]?.press||[],id=it.item_id;
+ try{if(a.includes('touch'))await api(`items/${id}/press`,'POST');if(a.includes('event'))await api(`items/${id}/event?kind=press`,'POST');if(a.includes('want'))await api(`items/${id}/event?kind=want`,'POST');
+  if(a.includes('confetti'))confetti();
+  if(a.some(x=>['touch','event','want'].includes(x))){toast('Logged');reload()}
+  else if(a.includes('noaction')){c.classList.remove('noact');void c.offsetWidth;c.classList.add('noact');setTimeout(()=>c.classList.remove('noact'),1000)}
+  if(a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(kind?`When is the next installment of ${it.name}?`:`Is ${it.name} out yet?`))}catch(x){toast(x.message)}}
+renderTabs();renderMain();
+</script></body></html>
