@@ -75,9 +75,9 @@ def create_item(c, d):
     if d.get("series_id"): seriesorder.place(c, iid, d["series_id"])
     return get_item(c, iid)
 
-EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","link",
+EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","reminder","link",
             "increment","cumulative","total","active","consumable","measurable"}
-DATES = {"latest","started","finished"}
+DATES = {"latest","started","finished","reminder"}
 
 def update_item(c, item_id, d):
     _fr(c, d); old = get_item(c, item_id); sets, vals = [], []

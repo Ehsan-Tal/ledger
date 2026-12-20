@@ -2,6 +2,10 @@
 data/
 old files/
 wishlist
+updates to data/
+backup/
+frontend/fonts
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -11,6 +15,7 @@ __pycache__/
 *.so
 
 # Distribution / packaging
+.venv
 .Python
 build/
 develop-eggs/

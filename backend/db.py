@@ -138,6 +138,8 @@ def _series_order(c):
     c.commit(); c.execute("PRAGMA foreign_keys=ON")
 
 MIGRATIONS.append(_series_order)
+MIGRATIONS.append("ALTER TABLE item ADD COLUMN reminder TEXT;")  # a date like finished/latest/started
+MIGRATIONS.append("UPDATE configuration SET value='150' WHERE key LIKE 'card_size:%' AND value='250';")  # the small card option is now 150
 
 def explain(e):
     s = str(e)

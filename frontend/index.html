@@ -1,6 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>DD Ledger</title><link rel=stylesheet href=/fonts/inter.css>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{--pad:8px;--bg:#fff;--fg:#222;--card:#f3f3f3;--accent:#c2410c;--purple:#8b5cf6;--green:#22c55e;--yellow:#eab308;--sand:#d6b98c}
 [data-theme=morning]{--bg:#f4ecd8;--fg:#4a3b2a;--card:#e8dcc0}
@@ -63,7 +62,7 @@ async function renderMain(){const m=$('#main');m.innerHTML='';if(tab<0)return re
   m.append(el);const st=state[s]??={view:1,page:1,per:15,q:''};buildSection(el,s,st)}
  m.insertAdjacentHTML('beforeend','<p>end of thing. bye.</p>')}
 async function buildSection(el,s,st){const bar=el.querySelector('.bar'),grid=el.querySelector('.grid'),pg=el.querySelector('.pg');
- bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${[1,2,3,4].map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
+ bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${(['reading','doing','watching'].includes(s)?[1,2,3,4,5]:[1,2,3,4]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
  const [q,vw,nw,vb]=bar.children;vb.onclick=()=>viewEdit(s,st.view,()=>buildSection(el,s,st));q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
  nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,s,()=>buildSection(el,s,st));
  const co=COLL[s];if(st.pv!==st.view){const sp=await api(`views/${s}/${st.view}`);st.per=sp.per_page;st.press=sp.press;st.card=sp.card;st.size=sp.card_size;st.pv=st.view}el.style.setProperty('--cxw',(st.size||CARD_MAXIMUM_DIMENSIONS.w)+'px');el.style.setProperty('--cxh',(st.size||CARD_MAXIMUM_DIMENSIONS.h)+'px');const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;const r=co?await api(`collections/${co}?${qs}`):await api(`items?${s!='all'?'type='+s+'&':''}${qs}`);
@@ -92,7 +91,7 @@ async function edit(id,s,reload){const T=await api('types');const it=id?await ap
  const sr=sel('franchise_id','Franchise',[...frs.map(f=>[f.franchise_id,f.name]),...(cur?[[cur.franchise_id,cur.name+' (finalized)']]:[])])+sel('series_id','Series',sers.map(x=>[x.series_id,x.name]));
  d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} item</h3>${id?'<div id=cov></div>':''}${nv?`<p class=nav>${nb('previous','\u25c0 Previous','+ Previous')} <button type=button data-go=series>${esc(nv.series_name)} (${nv.position}/${nv.total})</button> ${nb('next','Next \u25b6','Next +')}</p>`:''}<label>Name<input name=name value="${esc(it.name)}"></label><label>Link<input name=link value="${esc(it.link)}"></label>
   <div class=g2>${sr}</div><div class=g2><label>Subtype<select name=subtype_id><option value="">\u2014</option>${sub.map(x=>`<option value="${x.subtype_id}" ${x.subtype_id==it.subtype_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
-  ${f('started','Started (DD-MM-YYYY)',dmy(it.started))}${f('latest','Latest (DD-MM-YYYY)',dmy(it.latest))}${f('finished','Finished (DD-MM-YYYY)',dmy(it.finished))}
+  ${f('started','Started (DD-MM-YYYY)',dmy(it.started))}${f('latest','Latest (DD-MM-YYYY)',dmy(it.latest))}${f('finished','Finished (DD-MM-YYYY)',dmy(it.finished))}${f('reminder','Reminder (DD-MM-YYYY)',dmy(it.reminder))}
   <span data-s=cm>${f('increment','Increment')}</span><span data-s=cm>${f('cumulative','Cumulative')}</span><span data-s=c>${f('total','Total')}</span>${ck('active')}${ck('consumable')}${ck('measurable')}</div>
   <p><button value=save>Save Changes</button> ${id?'<button value=finish>Finish</button>'+(it.can_reclose?'<button value=reclose>Reclose</button>':'<button value=reopen>Reopen</button>')+'<button value=del>Delete</button>':''} <button value=x>Close</button></p>${id?`<p><button type=button id=bub>Break up\u2026</button>${it.franchise_id||it.series_id?'':' <button type=button id=mfb>Make franchise &amp; series</button>'}</p><p id=bu hidden>Break into <input id=bun type=number min=2 max=100 value=2 style="width:4.5em"> <select id=buw>${bw.map(w=>`<option>${w}</option>`).join('')}</select> <button type=button id=bugo>Break up</button><br><small>Keeps the name ("${esc(it.name)} ${bw[0]} 1"\u2026), franchise and series.</small></p>`:''}
   ${id?'<h4>Events</h4><input id=nt maxlength=140 placeholder="Add a note (140 max)"><button value=note>Add</button><div id=ev class=events></div>':''}</form>`;
@@ -167,7 +166,7 @@ async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-me
    el.querySelector('.f').onchange=e=>{g.field=e.target.value;g.op=M.ops[M.fields[g.field]][0];g.value=null;draw()};
    el.querySelector('.o').onchange=e=>{g.op=e.target.value;g.value=null;draw()}}
   const x=el.querySelector(':scope > .x');if(x)x.onclick=()=>{parent.children.splice(parent.children.indexOf(g),1);draw()};return el};
- const draw=()=>{d.innerHTML=`<form method=dialog><h3>View ${n} \u2014 ${s}</h3><div ${COLL[s]?'hidden':''}><h4>Sort (max 10)</h4><div id=so></div><button type=button id=as>+ sort</button><h4>Filter</h4><div id=fl></div></div><h4>Press action</h4><div id=pa></div><h4>Card</h4><div id=cd></div><small>The name is always shown.</small><p>Card size limit for the whole section: <select id=cz><option value="">Default (${CARD_MAXIMUM_DIMENSIONS.w}\u00d7${CARD_MAXIMUM_DIMENSIONS.h})</option><option value=250>250\u00d7250</option><option value=1000>1000\u00d71000</option></select></p><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
+ const draw=()=>{d.innerHTML=`<form method=dialog><h3>View ${n} \u2014 ${s}</h3><div ${COLL[s]?'hidden':''}><h4>Sort (max 10)</h4><div id=so></div><button type=button id=as>+ sort</button><h4>Filter</h4><div id=fl></div></div><h4>Press action</h4><div id=pa></div><h4>Card</h4><div id=cd></div><small>The name is always shown.</small><p>Card size limit for the whole section: <select id=cz><option value="">Default (${CARD_MAXIMUM_DIMENSIONS.w}\u00d7${CARD_MAXIMUM_DIMENSIONS.h})</option><option value=150>150\u00d7150</option><option value=1000>1000\u00d71000</option></select></p><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
   const so=$('#so');so.innerHTML=sp.sorts.map((x,i)=>`<div><select data-i=${i} data-k=field>${opt(keys,x.field)}</select><select data-i=${i} data-k=dir>${opt(['asc','desc'],x.dir)}</select><select data-i=${i} data-k=nulls>${opt(['first','last'],x.nulls||'last')}</select><button type=button data-rm=${i}>\u2715</button></div>`).join('');
   so.onchange=e=>{if(e.target.dataset.k)sp.sorts[e.target.dataset.i][e.target.dataset.k]=e.target.value};
   so.onclick=e=>{if(e.target.dataset.rm!=null){sp.sorts.splice(+e.target.dataset.rm,1);draw()}};
@@ -225,12 +224,12 @@ api('config').then(cfg=>{applyColors(cfg);if(cfg.mode)setMode(cfg.mode)}).catch(
 const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',link:'Open the item\u2019s link (if it has one)',google:'Open Google search'};
 const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (cumulative / total)'};
 const safeUrl=u=>{try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
-async function runPress(it,s,c,reload,kind){const a=state[s]?.press||[],id=it.item_id;
+async function runPress(it,s,c,reload,kind){const a=state[s]?.press||[],id=it.item_id,go=a.includes('link')&&!kind&&it.link?safeUrl(it.link.trim()):null;if(go)window.open(go,'_blank','noopener,noreferrer');
  try{if(a.includes('touch'))await api(`items/${id}/press`,'POST');if(a.includes('event'))await api(`items/${id}/event?kind=press`,'POST');if(a.includes('want'))await api(`items/${id}/event?kind=want`,'POST');
   if(a.includes('confetti'))confetti();
   if(a.some(x=>['touch','event','want'].includes(x))){toast('Logged');reload()}
   else if(a.includes('noaction')){c.classList.remove('noact');void c.offsetWidth;c.classList.add('noact');setTimeout(()=>c.classList.remove('noact'),1000)}
-  const go=a.includes('link')&&!kind&&it.link?safeUrl(it.link.trim()):null;if(a.includes('link')&&!kind&&it.link&&!go)toast('That link is not a valid web address');
-  if(go)location.assign(go);else if(a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(kind?`When is the next installment of ${it.name}?`:`Is ${it.name} out yet?`))}catch(x){toast(x.message)}}
+  if(a.includes('link')&&!kind&&it.link&&!go)toast('That link is not a valid web address');
+  if(!go&&a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(kind?`When is the next installment of ${it.name}?`:`Is ${it.name} out yet?`))}catch(x){toast(x.message)}}
 renderTabs();renderMain();document.fonts.ready.then(renderTabs);
 </script></body></html>

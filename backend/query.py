@@ -13,11 +13,21 @@ PRESS = {"reading": {1: ["touch", "confetti"], 2: ["noaction"], 3: ["noaction", 
          "doing": _ev, "watching": _ev, "listening": _ev, "daily": {n: ["noaction"] for n in (1, 2, 3, 4)},
          "franchises": {1: ["noaction"], 2: ["noaction"], 3: ["google"], 4: ["noaction"]}}
 PRESS["series"] = PRESS["franchises"]
+# True for the item that comes right after the last active/finished item of its series, if that item hasn't been started at all.
+UP_NEXT = """(CASE WHEN EXISTS (
+    SELECT 1 FROM series_item me WHERE me.item_id = i.item_id
+      AND i.active = 0 AND i.finished IS NULL AND i.latest IS NULL AND i.started IS NULL
+      AND me.position = (SELECT MIN(nx.position) FROM series_item nx WHERE nx.series_id = me.series_id AND nx.position > (
+            SELECT MAX(e.position) FROM series_item e JOIN item ei ON ei.item_id = e.item_id
+            WHERE e.series_id = me.series_id AND (ei.active = 1 OR ei.finished IS NOT NULL)))
+  ) THEN 1 ELSE 0 END)"""
+FIVE_VIEWS = {"reading", "doing", "watching"}  # the library sections that have a View 5
+
 FIELDS = {  # key: (sql expression, kind)
  "name": ("i.name", "text"), "link": ("i.link", "text"),
  "type": ("t.name", "select"), "subtype": ("s.name", "select"), "franchise": ("fr.name", "select"), "series": ("se.name", "select"),
- "latest": ("i.latest", "date"), "started": ("i.started", "date"), "finished": ("i.finished", "date"), "created_at": ("i.created_at", "date"),
- "active": ("i.active", "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
+ "latest": ("i.latest", "date"), "started": ("i.started", "date"), "finished": ("i.finished", "date"), "reminder": ("i.reminder", "date"), "created_at": ("i.created_at", "date"),
+ "active": ("i.active", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
  "repeat": ("i.repeat", "int"), "increment": ("i.increment", "int"), "cumulative": ("i.cumulative", "int"), "total": ("i.total", "int")}
 KIND_OPS = {"text": ["empty", "not_empty"], "int": ["empty", "not_empty"], "select": ["show", "hide", "empty", "not_empty"],
             "date": ["within", "older", "empty", "not_empty"], "bool": ["is_true", "is_false", "empty", "not_empty"]}
@@ -70,7 +80,8 @@ def default_view(section, n):
     if section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
     else: f = {1: G("or", C("active", "is_true"), C("finished", "within", {"n": 2, "unit": "weeks"})), 2: C("finished", "not_empty"),
-               4: G("and", C("active", "is_false"), C("finished", "empty"))}.get(n)
+               4: G("and", C("active", "is_false"), C("finished", "empty"), C("latest", "not_empty")),
+               5: G("or", C("up_next", "is_true"), C("reminder", "not_empty"))}.get(n)
     return {"sorts": [S("name", "asc", "last")] if section == "all" else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
             "card": {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])}}
 
@@ -86,7 +97,7 @@ def get_view(c, section, n):
 def put_view(c, section, n, body):
     if "card_size" in body:  # stored once per section, not per view
         v = body["card_size"]
-        if v not in (None, 250, 1000) or isinstance(v, bool): raise ValueError("Card size must be 250 or 1000")
+        if v not in (None, 150, 1000) or isinstance(v, bool): raise ValueError("Card size must be 150 or 1000")
         if v is None: c.execute("DELETE FROM configuration WHERE key=?", (f"card_size:{section}",))
         else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"card_size:{section}", json.dumps(v)))
     spec = get_view(c, section, n); spec.pop("modified"); spec.pop("card_size", None)
