@@ -1,6 +1,6 @@
 """Application logic: events, card actions, finish/repeat/reopen, queries."""
 import re
-from .db import now, uid, to_iso
+from .db import FMT, now, uid, to_iso
 from . import images, ordering, seriesorder
 
 def _fr(c, d):
@@ -183,3 +183,17 @@ def add_adjacent(c, item_id, direction, name):
     seriesorder.move_adjacent(c, new["item_id"], item_id, direction == "previous")
     log_event(c, new["item_id"], f"Added as the {direction} item to {it['name']}")
     return new
+
+def add_months(d, n):
+    import calendar
+    m = d.month - 1 + n; y = d.year + m // 12; m = m % 12 + 1
+    return d.replace(year=y, month=m, day=min(d.day, calendar.monthrange(y, m)[1]))  # Dec 31 + 2 months -> Feb 28/29
+
+def kick_the_can(c, item_id, months=2):
+    """Deactivate the item and set its reminder to `months` months from now."""
+    import datetime as dt
+    if not get_item(c, item_id): raise ValueError("Unknown item")
+    due = add_months(dt.datetime.now(dt.timezone.utc), months).strftime(FMT)
+    c.execute("UPDATE item SET reminder=?, active=0, last_modified_at=? WHERE item_id=?", (due, now(), item_id))
+    log_event(c, item_id, f"Kicked the can: reminder set for {due[:10]}")
+    return get_item(c, item_id)

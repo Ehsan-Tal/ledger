@@ -80,8 +80,9 @@ def default_view(section, n):
     if section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
     else: f = {1: G("or", C("active", "is_true"), C("finished", "within", {"n": 2, "unit": "weeks"})), 2: C("finished", "not_empty"),
-               4: G("and", C("active", "is_false"), C("finished", "empty"), C("latest", "not_empty")),
-               5: G("or", C("up_next", "is_true"), C("reminder", "not_empty"))}.get(n)
+               4: G("and", C("active", "is_false"), G("or", C("latest", "not_empty"), C("started", "not_empty")), C("finished", "empty"), C("reminder", "empty")),  # lapsed
+               5: G("or", C("up_next", "is_true"), C("reminder", "not_empty"),  # next in store
+                  G("and", C("active", "is_false"), C("started", "empty"), C("latest", "empty"), C("finished", "empty"), C("reminder", "empty")))}.get(n)
     return {"sorts": [S("name", "asc", "last")] if section == "all" else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
             "card": {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])}}
 

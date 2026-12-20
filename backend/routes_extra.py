@@ -254,3 +254,7 @@ class PilferSeries(BaseModel):
 @router.post("/cover/franchise/{fid}/pilfer")
 def pilfer_franchise(fid: str, b: PilferSeries):
     with tx() as c: images.pilfer_franchise(c, fid, b.series_id); return {"ok": True}
+
+@router.post("/items/{iid}/kick-the-can")
+def kick_the_can(iid: str):
+    with tx() as c: return svc.kick_the_can(c, iid)

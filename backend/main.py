@@ -38,9 +38,6 @@ def inter_css():
 
 app.mount('/fonts', StaticFiles(directory=FONT_DIR), name='fonts')
 
-@app.get("/favicon.svg", include_in_schema=False)
-def favicon(): return FileResponse(Path(__file__).parent.parent / "frontend" / "favicon.svg")
-
 @app.get("/api/types")
 def types():
     with tx() as c:
@@ -156,3 +153,7 @@ def new_franchise(b: Body):
 
 @app.get("/")
 def index(): return FileResponse(Path(__file__).parent.parent / "frontend" / "index.html")
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon():
+    return FileResponse(Path(__file__).parent.parent / "frontend" / "favicon.svg")

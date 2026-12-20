@@ -33,6 +33,9 @@ def get_group(c, kind, gid):
                    LEFT JOIN image im ON im.image_id=se.cover_image_id WHERE se.franchise_id=? ORDER BY se.name COLLATE NATSORT""", (gid,))
                       if kind == "franchise" else c.execute("""SELECT i.item_id, i.name, i.cover_image_id IS NOT NULL AS has_cover, COALESCE(im.thumb_key, im.storage_key) AS cover FROM series_item si
                    JOIN item i ON i.item_id=si.item_id LEFT JOIN image im ON im.image_id=i.cover_image_id WHERE si.series_id=? ORDER BY si.position""", (gid,)))]
+    if kind == "series":
+        f = c.execute("SELECT name FROM franchise WHERE franchise_id=?", (r["franchise_id"],)).fetchone()
+        r["franchise_name"] = f[0] if f else None
     return r
 
 def create_group(c, kind, d):
