@@ -1,7 +1,7 @@
 """Application logic: events, card actions, finish/repeat/reopen, queries."""
 import re
 from .db import now, uid, to_iso
-from . import images
+from . import images, ordering, seriesorder
 
 def _fr(c, d):
     if d.get('series_id'):
@@ -58,7 +58,8 @@ def finish(c, item_id):
     c.execute("UPDATE item SET latest=?, finished=?, active=0, last_modified_at=? WHERE item_id=?", (t, t, t, item_id))
     log_event(c, item_id, "Finished")
     it = get_item(c, item_id)
-    return {"item": it, "next_item_id": it["next_item_id"], "suggested_name": next_name(it["name"])}
+    nv = seriesorder.nav(c, item_id); nxt = nv and nv["next"]
+    return {"item": it, "next_item_id": nxt["item_id"] if nxt else None, "suggested_name": next_name(it["name"])}
 
 def create_item(c, d):
     _fr(c, d); t = now(); iid = uid()
@@ -71,10 +72,11 @@ def create_item(c, d):
        d["latest"], d["started"], d["finished"], d["dated"], d.get("link"), d.get("increment"),
        d.get("cumulative"), d.get("total"), d.get("active", 1), d.get("consumable", 1),
        d.get("measurable", 1), t, t))
+    if d.get("series_id"): seriesorder.place(c, iid, d["series_id"])
     return get_item(c, iid)
 
 EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","link",
-            "increment","cumulative","total","active","consumable","measurable","previous_item_id","next_item_id"}
+            "increment","cumulative","total","active","consumable","measurable"}
 DATES = {"latest","started","finished"}
 
 def update_item(c, item_id, d):
@@ -89,16 +91,13 @@ def update_item(c, item_id, d):
                                                 old=old[k], new=v))
     if sets:
         c.execute(f"UPDATE item SET {','.join(sets)}, last_modified_at=? WHERE item_id=?", (*vals, now(), item_id))
-    for k, o in (("next_item_id", "previous_item_id"), ("previous_item_id", "next_item_id")):
-        if d.get(k): c.execute(f"UPDATE item SET {o}=? WHERE item_id=?", (item_id, d[k]))
-    return get_item(c, item_id)
+    new = get_item(c, item_id); seriesorder.set_series(c, item_id, old["series_id"], new["series_id"])
+    return new
 
 def continue_item(c, item_id):
     it = get_item(c, item_id)
     keys = ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable", "total")
     new = create_item(c, {"name": next_name(it["name"]), "active": 1, **{k: it[k] for k in keys}})
-    c.execute("UPDATE item SET next_item_id=? WHERE item_id=?", (new["item_id"], item_id))
-    c.execute("UPDATE item SET previous_item_id=? WHERE item_id=?", (item_id, new["item_id"]))
     return get_item(c, new["item_id"])
 
 def reopen(c, item_id):
@@ -133,3 +132,54 @@ def strip_color(it):
     if it["latest"]: return "yellow"
     if not it["active"]: return "sand"
     return None
+
+WORDS = {"Season": "seasons", "Part": "parts", "Vol.": "volumes"}
+
+def break_up(c, item_id, count, word):
+    """Split one item into `count` numbered items ("Name Season 1" ...). The original becomes #1; the rest keep its type, subtype, franchise and series."""
+    it = get_item(c, item_id)
+    if not it: raise ValueError("Unknown item")
+    if not (it["name"] or "").strip(): raise ValueError("The item needs a name first")
+    if not 2 <= count <= 100: raise ValueError("Choose between 2 and 100")
+    sub = c.execute("SELECT name FROM subtype WHERE subtype_id=?", (it["subtype_id"],)).fetchone()
+    if ordering.number(it["name"], sub and sub[0]) is not None:
+        raise ValueError(f"'{it['name']}' already ends with a number, so breaking it up would make the series order ambiguous")
+    if word not in WORDS or ordering.number(f"x {word} 1", sub and sub[0]) is None:
+        raise ValueError(f"'{word}' numbering isn't used for this subtype (it would not be ordered); use Part")
+    names = [f"{it['name']} {word} {i}" for i in range(1, count + 1)]
+    taken = [n for n in names if c.execute("SELECT 1 FROM item WHERE name=? COLLATE NOCASE", (n,)).fetchone()]
+    if taken: raise ValueError("These names already exist: " + ", ".join(taken[:5]))
+    update_item(c, item_id, {"name": names[0]})
+    if it["series_id"]: seriesorder.place(c, item_id, it["series_id"])  # now numbered, so it slots in by number
+    log_event(c, item_id, f"Broken up into {count} {WORDS[word]}")
+    out = [get_item(c, item_id)]
+    for n in names[1:]:
+        new = create_item(c, {"name": n, "active": 1, **{k: it[k] for k in ("type_id", "subtype_id", "franchise_id", "series_id", "link", "measurable", "consumable")}})
+        log_event(c, new["item_id"], f"Split from {it['name']}"); out.append(new)
+    return out
+
+def make_franchise(c, item_id):
+    """A franchise named after the item (reusing its cover) with the default series, both assigned to the item."""
+    from . import groups
+    it = get_item(c, item_id)
+    if not it: raise ValueError("Unknown item")
+    if it["franchise_id"] or it["series_id"]: raise ValueError("This item already belongs to a franchise or series")
+    if not (it["name"] or "").strip(): raise ValueError("The item needs a name first")
+    fid = groups.create_group(c, "franchise", {"name": it["name"]})["franchise_id"]
+    sid = c.execute("SELECT series_id FROM series WHERE franchise_id=?", (fid,)).fetchone()[0]
+    if it["cover_image_id"]: c.execute("UPDATE franchise SET cover_image_id=? WHERE franchise_id=?", (it["cover_image_id"], fid))
+    new = update_item(c, item_id, {"franchise_id": fid, "series_id": sid})
+    log_event(c, item_id, f"Made franchise '{it['name']}' with its default series")
+    return {"item": new, "franchise_id": fid, "series_id": sid}
+
+def add_adjacent(c, item_id, direction, name):
+    """Create an item in the same series as `item_id`, placed directly before ("previous") or after ("next") it."""
+    it = get_item(c, item_id)
+    if not it or not it["series_id"]: raise ValueError("This item isn't in a series")
+    if direction not in ("previous", "next"): raise ValueError("direction must be previous or next")
+    name = (name or "").strip()
+    if not name: raise ValueError("Give the new item a name")
+    new = create_item(c, {"name": name, "active": 1, **{k: it[k] for k in ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable", "total")}})
+    seriesorder.move_adjacent(c, new["item_id"], item_id, direction == "previous")
+    log_event(c, new["item_id"], f"Added as the {direction} item to {it['name']}")
+    return new

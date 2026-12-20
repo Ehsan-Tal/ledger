@@ -1,0 +1,9 @@
+.venv
+data
+**/__pycache__
+*.pyc
+.git
+run.sh
+Dockerfile
+docker-compose.yml
+updates\ to\ data

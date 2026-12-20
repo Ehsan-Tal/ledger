@@ -71,3 +71,17 @@ def cover_info(c, kind, row):
         r = imid and c.execute("SELECT storage_key, thumb_key FROM image WHERE image_id=?", (imid,)).fetchone()
         if r: return {"cover": r[1] or r[0], "original": r[0], "from": src}
     return {"cover": None, "original": None, "from": None}
+
+def pilfer(c, series_id, item_id):
+    """Reuse a series item's own cover image as the series' cover."""
+    r = c.execute("SELECT cover_image_id, series_id FROM item WHERE item_id=?", (item_id,)).fetchone()
+    if not r or r[1] != series_id: raise ValueError("That item does not belong to this series")
+    if not r[0]: raise ValueError("That item has no cover of its own")
+    c.execute("UPDATE series SET cover_image_id=? WHERE series_id=?", (r[0], series_id))
+
+def pilfer_franchise(c, franchise_id, series_id):
+    """Reuse the cover of one of a franchise's series (its own cover, not an inherited one) as the franchise's cover."""
+    r = c.execute("SELECT cover_image_id, franchise_id FROM series WHERE series_id=?", (series_id,)).fetchone()
+    if not r or r[1] != franchise_id: raise ValueError("That series does not belong to this franchise")
+    if not r[0]: raise ValueError("That series has no cover of its own")
+    c.execute("UPDATE franchise SET cover_image_id=? WHERE franchise_id=?", (r[0], franchise_id))

@@ -4,13 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PORT="${PORT:-8000}"
+PORT="${PORT:-8004}"
 PY="${PYTHON:-python3}"
 
-HOST="${LEDGER_HOST:-}"
-[ -n "$HOST" ] || HOST="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
-[ -n "$HOST" ] || HOST="$(hostname -I 2>/dev/null | awk '{print $1}')"
-[ -n "$HOST" ] || HOST="127.0.0.1"
+HOST="0.0.0.0"
 
 "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
   || { echo "Python 3.10+ is required (found: $("$PY" -V 2>&1))." >&2; exit 1; }

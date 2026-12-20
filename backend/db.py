@@ -1,5 +1,5 @@
 """Model layer: connection, ids, dates, migrations, seeds."""
-import sqlite3, uuid
+import re, sqlite3, uuid
 import datetime as dt
 from pathlib import Path
 
@@ -31,11 +31,22 @@ def to_iso(v):
     except ValueError:
         raise ValueError(f"Unrecognised date: {v!r}")
 
+_DIGITS = re.compile(r"(\d+)")
+
+def natural_key(s):
+    """'Vol. 10' sorts after 'Vol. 9': runs of digits compare as whole numbers, text compares case-insensitively."""
+    return [int(p) if i % 2 else p for i, p in enumerate(_DIGITS.split((s or "").casefold()))]
+
+def natural_cmp(a, b):
+    ka, kb = natural_key(a), natural_key(b)
+    return (ka > kb) - (ka < kb)
+
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(exist_ok=True)
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
+    c.create_collation("NATSORT", natural_cmp)
     return c
 
 # Append-only list; PRAGMA user_version tracks how many have run.
@@ -100,6 +111,33 @@ def _unique_names(c):
         c.execute(f"CREATE UNIQUE INDEX ux_{t}_name ON {t}(name COLLATE NOCASE)")
 
 MIGRATIONS.append(_unique_names)
+
+def _series_order(c):
+    """Series own an ordered item list (series_item). The manual previous/next item columns are dropped with their values."""
+    import re
+    from . import ordering
+    c.commit(); c.execute("PRAGMA foreign_keys=OFF")  # needed to rebuild the item table without cascading deletes
+    c.execute("""CREATE TABLE series_item(series_id TEXT NOT NULL REFERENCES series(series_id) ON DELETE CASCADE,
+        item_id TEXT NOT NULL UNIQUE REFERENCES item(item_id) ON DELETE CASCADE, position INTEGER NOT NULL, PRIMARY KEY(series_id, item_id))""")
+    c.execute("CREATE INDEX ix_series_item ON series_item(series_id, position)")
+    for (sid,) in c.execute("SELECT series_id FROM series").fetchall():  # backfill: oldest first, same placement rules as live inserts
+        order = []
+        for iid, name, sub in c.execute("SELECT i.item_id, i.name, s.name FROM item i LEFT JOIN subtype s ON s.subtype_id=i.subtype_id WHERE i.series_id=? ORDER BY i.created_at, i.rowid", (sid,)).fetchall():
+            n = ordering.number(name, sub)
+            order.insert(ordering.position([m for _, m in order], n), (iid, n))
+        c.executemany("INSERT INTO series_item VALUES(?,?,?)", [(sid, iid, k) for k, (iid, _) in enumerate(order)])
+    ddl = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='item'").fetchone()[0]
+    idx = [r[0] for r in c.execute("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='item' AND sql IS NOT NULL")]
+    new = re.sub(r"\s*(?:previous|next)_item_id\s+TEXT\s+REFERENCES\s+item\(item_id\)\s+ON\s+DELETE\s+SET\s+NULL\s*,?", "", ddl)
+    new = re.sub(r'^CREATE TABLE\s+"?item"?\s*\(', "CREATE TABLE item_new(", new, count=1)
+    if "previous_item_id" in new or "next_item_id" in new or "item_new" not in new: raise RuntimeError("Could not rewrite the item table definition")
+    keep = ",".join(r[1] for r in c.execute("PRAGMA table_info(item)").fetchall() if r[1] not in ("previous_item_id", "next_item_id"))
+    c.execute(new); c.execute(f"INSERT INTO item_new({keep}) SELECT {keep} FROM item")
+    c.execute("DROP TABLE item"); c.execute("ALTER TABLE item_new RENAME TO item")
+    for s in idx: c.execute(s)
+    c.commit(); c.execute("PRAGMA foreign_keys=ON")
+
+MIGRATIONS.append(_series_order)
 
 def explain(e):
     s = str(e)

@@ -4,7 +4,9 @@ from .db import FMT
 from . import images, services as svc
 
 SECTIONS = {"reading", "daily", "doing", "watching", "listening", "all", "franchises", "series"}
-ATOMS = {"touch", "event", "want", "confetti", "noaction", "google"}
+ATOMS = {"touch", "event", "want", "confetti", "noaction", "google", "link"}
+ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress"}  # card properties (the name is always shown)
+COLL_PROPS = {"cover", "started", "latest"}
 # Default press actions per section and view (user-toggleable per view). Empty list = nothing happens.
 _ev = {1: ["event"], 2: ["noaction"], 3: ["noaction"], 4: ["want"]}
 PRESS = {"reading": {1: ["touch", "confetti"], 2: ["noaction"], 3: ["noaction", "confetti"], 4: ["want", "google"]},
@@ -52,7 +54,7 @@ def build_sort(sorts):
         if s.get("field") not in FIELDS: raise ValueError(f"Unknown sort field '{s.get('field')}'")
         expr, kind = FIELDS[s["field"]]
         if kind != "bool": out.append(f"({expr} IS NULL) {'DESC' if s.get('nulls') == 'first' else 'ASC'}")
-        out.append(f"{expr}{' COLLATE NOCASE' if kind in ('text', 'select') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
+        out.append(f"{expr}{' COLLATE NATSORT' if kind in ('text', 'select') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
     return ", ".join(out + ["i.item_id"])
 
 S = lambda f, d, n: {"field": f, "dir": d, "nulls": n}
@@ -63,25 +65,38 @@ LIB_SORT = [S("finished", "desc", "first"), S("latest", "desc", "last"), S("fran
 
 def default_view(section, n):
     press = PRESS.get(section, {}).get(n, [])
-    if section in ("franchises", "series"): return {"sorts": [], "filter": G("and"), "per_page": 15, "press": press}
+    if section in ("franchises", "series"): return {"sorts": [], "filter": G("and"), "per_page": 15, "press": press,
+                                                    "card": {"strip": True, "props": ["cover", "started", "latest"]}}
     if section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
     else: f = {1: G("or", C("active", "is_true"), C("finished", "within", {"n": 2, "unit": "weeks"})), 2: C("finished", "not_empty"),
                4: G("and", C("active", "is_false"), C("finished", "empty"))}.get(n)
-    return {"sorts": [S("name", "asc", "last")] if section == "all" else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press}
+    return {"sorts": [S("name", "asc", "last")] if section == "all" else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
+            "card": {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])}}
 
 def get_view(c, section, n):
     d = default_view(section, n)
     r = c.execute("SELECT value FROM configuration WHERE key=?", (f"view:{section}:{n}",)).fetchone()
     if r: d.update(json.loads(r[0]))
-    d["modified"] = bool(r); return d
+    d["modified"] = bool(r)
+    sz = c.execute("SELECT value FROM configuration WHERE key=?", (f"card_size:{section}",)).fetchone()
+    d["card_size"] = json.loads(sz[0]) if sz else None  # section-wide override of the card size limit (250 or 1000); None = default
+    return d
 
 def put_view(c, section, n, body):
-    spec = get_view(c, section, n); spec.pop("modified")
-    spec.update({k: body[k] for k in ("sorts", "filter", "per_page", "press") if k in body})
+    if "card_size" in body:  # stored once per section, not per view
+        v = body["card_size"]
+        if v not in (None, 250, 1000) or isinstance(v, bool): raise ValueError("Card size must be 250 or 1000")
+        if v is None: c.execute("DELETE FROM configuration WHERE key=?", (f"card_size:{section}",))
+        else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"card_size:{section}", json.dumps(v)))
+    spec = get_view(c, section, n); spec.pop("modified"); spec.pop("card_size", None)
+    spec.update({k: body[k] for k in ("sorts", "filter", "per_page", "press", "card") if k in body})
     if len(spec["sorts"]) > 10: raise ValueError("At most 10 sort levels")
     if spec["per_page"] not in (6, 15, 30, 60, 90): raise ValueError("Bad page size")
     if not set(spec["press"]) <= ATOMS: raise ValueError("Unknown press action")
+    card = spec["card"]
+    if not isinstance(card, dict) or not isinstance(card.get("strip"), bool) or not isinstance(card.get("props"), list) \
+            or not set(card["props"]) <= (COLL_PROPS if section in ("franchises", "series") else ITEM_PROPS): raise ValueError("Bad card options")
     build_filter(spec["filter"], []); build_sort(spec["sorts"])
     c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"view:{section}:{n}", json.dumps(spec)))
     return get_view(c, section, n)
@@ -92,8 +107,8 @@ def reset_view(c, section, n):
 def meta(c):
     names = lambda sql: [r[0] for r in c.execute(sql)]
     return {"fields": {k: v[1] for k, v in FIELDS.items()}, "ops": KIND_OPS, "options": {
-        "type": names("SELECT name FROM type ORDER BY name"), "subtype": names("SELECT DISTINCT name FROM subtype ORDER BY name"),
-        "franchise": names("SELECT name FROM franchise ORDER BY name"), "series": names("SELECT name FROM series ORDER BY name")}}
+        "type": names("SELECT name FROM type ORDER BY name COLLATE NATSORT"), "subtype": names("SELECT DISTINCT name FROM subtype ORDER BY name COLLATE NATSORT"),
+        "franchise": names("SELECT name FROM franchise ORDER BY name COLLATE NATSORT"), "series": names("SELECT name FROM series ORDER BY name COLLATE NATSORT")}}
 
 def list_items(c, section=None, view=1, q="", page=1, per_page=15):
     spec, p, where = get_view(c, section or "all", view), [], ["1=1"]
@@ -104,7 +119,7 @@ def list_items(c, section=None, view=1, q="", page=1, per_page=15):
     base = ("FROM item i LEFT JOIN type t ON t.type_id=i.type_id LEFT JOIN subtype s ON s.subtype_id=i.subtype_id "
             "LEFT JOIN franchise fr ON fr.franchise_id=i.franchise_id LEFT JOIN series se ON se.series_id=i.series_id WHERE " + " AND ".join(where))
     total = c.execute("SELECT COUNT(*) " + base, p).fetchone()[0]
-    rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name " + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
+    rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
                                        p + [per_page, (page - 1) * per_page])]
-    for r in rows: r["strip"] = svc.strip_color(r); r["cover"] = images.cover_info(c, "item", r)["cover"]
+    for r in rows: r["strip"] = svc.strip_color(r); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
     return {"items": rows, "total": total, "page": page, "per_page": per_page}

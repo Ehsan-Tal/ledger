@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
-from . import db, images, query, services as svc
+from . import db, images, query, seriesorder, services as svc
 from .routes_extra import router, tx, Body
 
 app = FastAPI(title="DD Ledger")
@@ -16,12 +16,36 @@ images.IMG_DIR.mkdir(parents=True, exist_ok=True)
 with tx() as _c: images.repair_thumbs(_c)
 app.include_router(router)
 app.mount('/images', StaticFiles(directory=images.IMG_DIR), name='images')
+FONT_DIR = Path(__file__).parent.parent / "frontend" / "fonts"
+_RANGE = {"latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF",
+          "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"}
+
+@app.get("/fonts/inter.css")  # built from whatever Inter files are in frontend/fonts (Google Fonts .ttf, or @fontsource .woff2)
+def inter_css():
+    from urllib.parse import quote
+    from fastapi.responses import Response
+    faces = []
+    for p in sorted(FONT_DIR.rglob("*")):
+        rel, n, ext = p.relative_to(FONT_DIR), p.name.lower(), p.suffix.lower()
+        if ext not in (".woff2", ".woff", ".ttf") or "static" in rel.parts: continue  # static/ holds single-weight files; the variable font is enough
+        google = "variablefont" in n
+        sub = "latin-ext" if "-latin-ext-" in n else "latin" if "-latin-" in n else None
+        if not google and not (sub and "wght" in n): continue
+        fmt = {".woff2": "woff2-variations", ".woff": "woff", ".ttf": "truetype"}[ext]
+        faces.append("@font-face{font-family:'Inter Variable';font-style:%s;font-weight:100 900;font-display:swap;src:url('/fonts/%s') format('%s');%s}"
+                     % ("italic" if "italic" in n else "normal", quote(rel.as_posix()), fmt, f"unicode-range:{_RANGE[sub]};" if sub else ""))
+    return Response("\n".join(faces) + "\n", media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+app.mount('/fonts', StaticFiles(directory=FONT_DIR), name='fonts')
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon(): return FileResponse(Path(__file__).parent.parent / "frontend" / "favicon.svg")
 
 @app.get("/api/types")
 def types():
     with tx() as c:
         return {"types": [dict(r) for r in c.execute("SELECT * FROM type")],
-                "subtypes": [dict(r) for r in c.execute("SELECT * FROM subtype ORDER BY name")]}
+                "subtypes": [dict(r) for r in c.execute("SELECT * FROM subtype ORDER BY name COLLATE NATSORT")]}
 
 @app.get("/api/items")
 def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15):
@@ -38,6 +62,7 @@ def one(iid: str):
         it = svc.get_item(c, iid)
         if not it: raise HTTPException(404)
         it["can_reclose"] = bool(c.execute("SELECT 1 FROM item_history WHERE item_id=? AND restored_at IS NULL", (iid,)).fetchone())
+        it["nav"] = seriesorder.nav(c, iid)
         return it
 
 @app.patch("/api/items/{iid}")
@@ -46,7 +71,7 @@ def patch(iid: str, b: Body):
 
 @app.delete("/api/items/{iid}")
 def delete(iid: str):
-    with tx() as c: c.execute("DELETE FROM item WHERE item_id=?", (iid,)); return {"ok": True}
+    with tx() as c: seriesorder.remove(c, iid); c.execute("DELETE FROM item WHERE item_id=?", (iid,)); return {"ok": True}
 
 @app.post("/api/items/{iid}/press")
 def press(iid: str):
@@ -113,11 +138,11 @@ def del_subtype(sid: str):
 
 @app.get("/api/franchises")
 def franchises():
-    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM franchise WHERE finalized=0 ORDER BY name")]
+    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM franchise WHERE finalized=0 ORDER BY name COLLATE NATSORT")]
 
 @app.get("/api/series")
 def series(franchise_id: str):
-    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM series WHERE franchise_id=? ORDER BY name", (franchise_id,))]
+    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM series WHERE franchise_id=? ORDER BY name COLLATE NATSORT", (franchise_id,))]
 
 @app.post("/api/franchises")  # a franchise always gets a default series
 def new_franchise(b: Body):

@@ -1,10 +1,10 @@
 """Controller (part 2): collections, covers, item linking, CSV/zip transfer."""
-import json, sqlite3
+import io, json, sqlite3, zipfile
 from contextlib import contextmanager
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
-from . import db, groups, images, jobs, query, services as svc, transfer
+from . import bulk, db, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
 
 @contextmanager
 def tx():
@@ -33,11 +33,6 @@ def _g(k):
 def _k(k):
     if k not in images.TABLE: raise HTTPException(404)
     return k
-
-@router.get("/item-search")
-def item_search(type_id: str | None = None, exclude: str | None = None):
-    with tx() as c:
-        return [dict(r) for r in c.execute("SELECT item_id, name FROM item WHERE (?1 IS NULL OR type_id=?1) AND item_id IS NOT ?2 ORDER BY name LIMIT 300", (type_id, exclude))]
 
 @router.post("/items/{iid}/continue")
 def cont(iid: str):
@@ -144,8 +139,38 @@ def put_cfg(b: Body):
             else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (k, json.dumps(v)))
     return cfg()
 
+@router.get("/export/update")
+def eupdate(kind: str, props: str = "", covers: str = "none"):
+    if kind not in massupdate.PROPS: raise HTTPException(404)
+    with tx() as c: data = massupdate.export_update(c, kind, [p for p in props.split(",") if p], covers)
+    return Response(data, media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=update-{kind}.csv"})
+
+@router.post("/jobs/csv-update")  # must be declared before /jobs/{kind}
+async def start_update(file: UploadFile = File(...), image_files: list[UploadFile] = File([], alias="images"), zip_file: UploadFile | None = File(None, alias="zip")):
+    text, imgs = (await file.read()).decode("utf-8-sig", errors="replace"), {}
+    for u in image_files:
+        name = (u.filename or "").replace("\\", "/")
+        if "/" in name and name.split("/")[0] != "new_images": raise HTTPException(400, "The images folder must be named new_images")
+        imgs[name.rsplit("/", 1)[-1]] = await u.read()
+    if zip_file:
+        try: z = zipfile.ZipFile(io.BytesIO(await zip_file.read()))
+        except zipfile.BadZipFile: raise HTTPException(400, "Not a zip file")
+        names = [n for n in z.namelist() if n.startswith("new_images/") and not n.endswith("/")]
+        if not names: raise HTTPException(400, "The zip must contain a folder named new_images")
+        for n in names: imgs[n.rsplit("/", 1)[-1]] = z.read(n)
+    with tx() as c0: massupdate.precheck(text, imgs)  # fail fast with a clear message
+    def fn(prog, log):
+        c = db.connect()
+        try:
+            r = massupdate.run(c, text, imgs, prog, log); c.commit(); return r
+        except Exception:
+            c.rollback(); raise
+        finally:
+            c.close()
+    return jobs.view(jobs.submit("csv-update", fn))
+
 @router.post("/jobs/{kind}")
-async def start_job(kind: str, file: UploadFile | None = File(None)):
+async def start_job(kind: str, file: UploadFile | None = File(None), type_: str | None = Form(None, alias="type")):
     raw = await file.read() if file else None
     if kind == "csv-import" and raw is not None:
         text = raw.decode("utf-8-sig", errors="replace")
@@ -153,6 +178,17 @@ async def start_job(kind: str, file: UploadFile | None = File(None)):
             c = db.connect()
             try:
                 r = transfer.import_csv(c, text, prog, log); c.commit(); return r
+            except Exception:
+                c.rollback(); raise
+            finally:
+                c.close()
+    elif kind == "csv-insert" and raw is not None:
+        text = raw.decode("utf-8-sig", errors="replace")
+        with tx() as c0: bulk.precheck(c0, text, type_)  # fail fast with a clear message
+        def fn(prog, log):
+            c = db.connect()
+            try:
+                r = bulk.bulk_insert(c, text, type_, prog, log); c.commit(); return r
             except Exception:
                 c.rollback(); raise
             finally:
@@ -176,3 +212,45 @@ def job_file(jid: str):
     j = jobs.JOBS.get(jid)
     if not j or not j["_file"]: raise HTTPException(404)
     return Response(j["_file"], media_type="application/zip", headers={"Content-Disposition": "attachment; filename=ddledger-export.zip"})
+
+class Order(BaseModel):
+    item_ids: list[str]
+
+@router.put("/series/{sid}/order")  # manual reorder of a series' items
+def series_order(sid: str, b: Order):
+    with tx() as c:
+        seriesorder.reorder(c, sid, b.item_ids); return groups.get_group(c, "series", sid)
+
+class BreakUp(BaseModel):
+    count: int
+    word: str
+
+@router.post("/items/{iid}/break-up")
+def break_up(iid: str, b: BreakUp):
+    with tx() as c: return {"items": svc.break_up(c, iid, b.count, b.word)}
+
+@router.post("/items/{iid}/make-franchise")
+def make_franchise(iid: str):
+    with tx() as c: return svc.make_franchise(c, iid)
+
+class Pilfer(BaseModel):
+    item_id: str
+
+@router.post("/cover/series/{sid}/pilfer")
+def pilfer(sid: str, b: Pilfer):
+    with tx() as c: images.pilfer(c, sid, b.item_id); return {"ok": True}
+
+class Adjacent(BaseModel):
+    direction: str
+    name: str
+
+@router.post("/items/{iid}/adjacent")
+def adjacent(iid: str, b: Adjacent):
+    with tx() as c: return svc.add_adjacent(c, iid, b.direction, b.name)
+
+class PilferSeries(BaseModel):
+    series_id: str
+
+@router.post("/cover/franchise/{fid}/pilfer")
+def pilfer_franchise(fid: str, b: PilferSeries):
+    with tx() as c: images.pilfer_franchise(c, fid, b.series_id); return {"ok": True}

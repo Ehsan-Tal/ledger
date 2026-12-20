@@ -1,28 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>DD Ledger</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>DD Ledger</title><link rel=stylesheet href=/fonts/inter.css>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{--pad:8px;--bg:#fff;--fg:#222;--card:#f3f3f3;--accent:#c2410c;--purple:#8b5cf6;--green:#22c55e;--yellow:#eab308;--sand:#d6b98c}
 [data-theme=morning]{--bg:#f4ecd8;--fg:#4a3b2a;--card:#e8dcc0}
 [data-theme=dark]{--bg:#16161a;--fg:#e6e6e6;--card:#25252b}
-*{box-sizing:border-box}body{margin:0;padding:var(--pad);background:var(--bg);color:var(--fg);font:15px system-ui;text-align:center}
-nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}nav button,button{background:none;border:1px solid #8884;color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer}
-nav b{color:var(--accent)}nav .short span{display:none}
+*{box-sizing:border-box}body{margin:0;padding:var(--pad);background:var(--bg);color:var(--fg);font:15px/1.45 'Inter Variable',Inter,system-ui,sans-serif;text-align:center}button,input,select,textarea{font:inherit}
+button{background:none;border:1px solid #8884;color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer}
+#ribbon{display:flex;align-items:center;gap:20px;padding:14px 22px;margin-bottom:16px;background:var(--card);border-radius:16px}
+nav{display:flex;gap:10px;justify-content:center;flex:1 1 auto;min-width:0;overflow:hidden}
+nav button{font-size:1rem;font-weight:500;line-height:1.2;padding:5px 12px;border-radius:8px;white-space:nowrap}
+nav b{font-weight:800;color:var(--accent)}nav.short span{display:none}nav.short button{padding:5px 9px}
+#theme{flex:none;font-size:1.2rem;padding:12px 20px;border-radius:12px}
 .bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}input,select{background:var(--card);color:inherit;border:1px solid #8884;border-radius:6px;padding:4px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.card{min-width:min(var(--cmw,120px),100%);max-width:min(var(--cxw,400px),100%);min-height:var(--cmh,80px);max-height:var(--cxh,300px);background:var(--card);border-radius:8px;padding:8px 8px 8px 14px;position:relative;cursor:pointer;overflow:hidden;user-select:none}
+.card{min-width:min(var(--cmw,120px),100%);max-width:min(var(--cxw,500px),100%);min-height:var(--cmh,80px);max-height:var(--cxh,500px);background:var(--card);border-radius:8px;padding:8px 8px 8px 14px;position:relative;cursor:pointer;overflow:hidden;user-select:none}
+.card small.lk{text-align:left}
 .card .t,.card small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr{display:flex;justify-content:space-between;gap:8px}.dr small{max-width:none;min-width:0}.dr small:first-child{text-align:left}.dr small:last-child{text-align:right;font-style:italic}
 .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--s,transparent)}
 .noact{animation:noact 1s ease-in-out}@keyframes noact{0%,100%{transform:none}25%{transform:perspective(600px) translateZ(-120px)}55%{transform:perspective(600px) translateZ(-120px) rotate(8deg) translateX(18px)}78%{transform:perspective(600px) translateZ(-120px) rotate(-6deg) translateX(-14px)}}
 #toasts{position:fixed;bottom:12px;left:0;right:0;display:grid;justify-items:center;pointer-events:none}
 .toast{grid-area:1/1;background:#000c;color:#fff;padding:8px 14px;border-radius:8px;pointer-events:auto;animation:fade 2s forwards}
 @keyframes fade{70%{opacity:1}100%{opacity:0}}
 dialog{background:var(--bg);color:var(--fg);border:1px solid #8886;border-radius:10px;max-width:640px;width:92%}
+.events{text-align:left;background:#0e2f33;color:aquamarine;border-radius:8px;padding:8px 12px;margin:8px 0;max-height:14rem;overflow:auto;font-variant-numeric:tabular-nums}.events:empty{display:none}.events div{padding:2px 0}
+.navadd{color:#b0b0b0}
 dialog label{display:block;text-align:left;margin:4px 0}dialog input:not([type=checkbox]),dialog select{width:100%}
-.card img{max-width:100%;max-height:calc(var(--cxh,300px) - 70px);width:auto;height:auto;display:block;margin:0 auto 4px;object-fit:contain}
+.card img{max-width:100%;max-height:calc(var(--cxh,500px) - 70px);width:auto;height:auto;display:block;margin:0 auto 4px;object-fit:contain}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media(max-width:420px){.g2{grid-template-columns:1fr}}
 canvas{position:fixed;inset:0;pointer-events:none}hr{opacity:.3}
 </style></head><body>
-<nav id="tabs"></nav><div class="bar"><button id="theme"></button></div><main id="main"></main>
+<header id="ribbon"><nav id="tabs"></nav><button id="theme"></button></header><main id="main"></main>
 <div id="toasts"></div><canvas id="cv"></canvas><dialog id="dlg"></dialog>
 <script>
 const PAGE_PADDING=8; document.documentElement.style.setProperty('--pad',PAGE_PADDING+'px');
@@ -47,7 +56,7 @@ let TABS=JSON.parse(localStorage.tabs||'null')||[{name:'Library',sections:SECTIO
 let tab=0;const state={};
 function renderTabs(){const n=$('#tabs');n.innerHTML='';TABS.forEach((t,i)=>{const b=document.createElement('button');
  b.innerHTML=`<b>${t.name[0]}</b><span>${t.name.slice(1)}</span>`;b.onclick=()=>{tab=i;renderTabs();renderMain()};n.append(b)});
- const g=document.createElement('button');g.textContent='⚙';g.onclick=()=>{tab=-1;renderMain()};n.append(g);n.classList.toggle('short',innerWidth<420)}
+ const g=document.createElement('button');g.textContent='⚙';g.onclick=()=>{tab=-1;renderMain()};n.append(g);n.classList.remove('short');n.classList.toggle('short',n.scrollWidth>n.clientWidth)}
 addEventListener('resize',renderTabs);
 async function renderMain(){const m=$('#main');m.innerHTML='';if(tab<0)return renderSettings(m);
  for(const s of TABS[tab].sections){const el=document.createElement('section');el.innerHTML=`<h1>${s[0].toUpperCase()+s.slice(1)}</h1><div class=bar></div><div class=grid></div><div class="bar pg"></div><br><hr><br>`;
@@ -57,7 +66,7 @@ async function buildSection(el,s,st){const bar=el.querySelector('.bar'),grid=el.
  bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${[1,2,3,4].map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
  const [q,vw,nw,vb]=bar.children;vb.onclick=()=>viewEdit(s,st.view,()=>buildSection(el,s,st));q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
  nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,s,()=>buildSection(el,s,st));
- const co=COLL[s];if(st.pv!==st.view){const sp=await api(`views/${s}/${st.view}`);st.per=sp.per_page;st.press=sp.press;st.pv=st.view}const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;const r=co?await api(`collections/${co}?${qs}`):await api(`items?${s!='all'?'type='+s+'&':''}${qs}`);
+ const co=COLL[s];if(st.pv!==st.view){const sp=await api(`views/${s}/${st.view}`);st.per=sp.per_page;st.press=sp.press;st.card=sp.card;st.size=sp.card_size;st.pv=st.view}el.style.setProperty('--cxw',(st.size||CARD_MAXIMUM_DIMENSIONS.w)+'px');el.style.setProperty('--cxh',(st.size||CARD_MAXIMUM_DIMENSIONS.h)+'px');const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;const r=co?await api(`collections/${co}?${qs}`):await api(`items?${s!='all'?'type='+s+'&':''}${qs}`);
  grid.innerHTML='';r.items.forEach(it=>grid.append(card(it,s,()=>buildSection(el,s,st))));
  const pages=Math.max(1,Math.ceil(r.total/st.per));
  pg.innerHTML=`<button>◀</button> ${st.page}/${pages} (${r.total}) <button>▶</button><select>${[6,15,30,60,90].map(n=>`<option ${n==st.per?'selected':''}>${n}</option>`).join('')}</select>`;
@@ -67,8 +76,8 @@ const COL={purple:'var(--purple)',green:'var(--green)',yellow:'var(--yellow)',sa
 const fmt=d=>{if(!d)return'';const t=new Date(d),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),diff=Math.round((day(n)-day(t))/864e5);
  if(diff==0)return'Today';if(diff==1)return'Yesterday';if(diff>1&&diff<7)return'Last '+t.toLocaleDateString('en',{weekday:'long'});
  const o={month:'short',day:'numeric'};if(t.getFullYear()!=n.getFullYear())o.year='numeric';return t.toLocaleDateString('en',o)};
-function card(it,s,reload){if(COLL[s])return collCard(it,COLL[s],reload);const c=document.createElement('div');c.className='card';c.style.setProperty('--s',COL[it.strip]||'transparent');
- c.innerHTML=`${it.cover?`<img src="/images/${it.cover}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed)')}</span>${it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}${it.finished?`<small>Finished ${fmt(it.finished)}</small>`:''}${it.link?`<small><a href="${esc(it.link)}" target=_blank rel="noopener noreferrer">link</a></small>`:''}`;
+function card(it,s,reload){if(COLL[s])return collCard(it,COLL[s],reload);const o=state[s]?.card||{strip:true,props:['cover','link','latest','finished']},on=k=>o.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
+ c.innerHTML=`${on('cover')&&it.cover?`<img src="/images/${(state[s]?.size>500&&it.cover_full)||it.cover}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed)')}</span>${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('repeat')&&it.repeat?`<small>Repeat \u00d7${it.repeat}</small>`:''}${on('progress')&&it.total?`<small>${it.cumulative||0} / ${it.total}</small>`:''}${on('link')&&it.link?`<small class=lk>${esc(it.link)}</small>`:''}`;
  let held;c.onclick=e=>{if(e.target.tagName=='A'||held)return;runPress(it,s,c,reload)};
  c.oncontextmenu=e=>{e.preventDefault();edit(it.item_id,s,reload)};
  c.ontouchstart=()=>{held=0;c._t=setTimeout(()=>{held=1;edit(it.item_id,s,reload)},600)};c.ontouchend=c.ontouchmove=()=>clearTimeout(c._t);return c}
@@ -77,18 +86,25 @@ const dmy=d=>d?(x=>`${String(x.getDate()).padStart(2,'0')}-${String(x.getMonth()
 async function edit(id,s,reload){const T=await api('types');const it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==s)?.type_id,active:1,consumable:1,measurable:1};
  const d=$('#dlg');const f=(k,l,v=it[k])=>`<label>${l}<input name=${k} value="${esc(v)}"></label>`;
  const ck=k=>`<label><input type=checkbox name=${k} ${it[k]?'checked':''}> ${k[0].toUpperCase()+k.slice(1)}</label>`;
- const sub=T.subtypes.filter(x=>x.type_id==it.type_id);
- const frs=await api('franchises'),cur=it.franchise_id&&!frs.some(f=>f.franchise_id==it.franchise_id)?await api('collections/franchise/'+it.franchise_id):null,sers=it.franchise_id?await api('series?franchise_id='+it.franchise_id):[],sib=id?await api(`item-search?type_id=${it.type_id}&exclude=${id}`):[];
+ const sub=T.subtypes.filter(x=>x.type_id==it.type_id),nv=it.nav,sn=(sub.find(x=>x.subtype_id==it.subtype_id)?.name||'').toLowerCase(),bw=['anime','cartoons','tv series'].includes(sn)?['Season','Part']:['comics','manga'].includes(sn)?['Vol.','Part']:['Part'],nb=(k,l,p)=>nv&&nv[k]?`<button type=button data-go=${k}>${l}</button>`:`<button type=button class=navadd data-go=${k} title="Add a ${k} item to this series">${p}</button>`;
+ const frs=await api('franchises'),cur=it.franchise_id&&!frs.some(f=>f.franchise_id==it.franchise_id)?await api('collections/franchise/'+it.franchise_id):null,sers=it.franchise_id?await api('series?franchise_id='+it.franchise_id):[];
  const sel=(k,l,o)=>`<label>${l}<select name=${k}><option value="">—</option>${o.map(([v,t])=>`<option value="${v}" ${v==it[k]?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
- const sr=sel('franchise_id','Franchise',[...frs.map(f=>[f.franchise_id,f.name]),...(cur?[[cur.franchise_id,cur.name+' (finalized)']]:[])])+sel('series_id','Series',sers.map(x=>[x.series_id,x.name])),pn=id?sel('previous_item_id','Previous item',sib.map(x=>[x.item_id,x.name]))+sel('next_item_id','Next item',sib.map(x=>[x.item_id,x.name])):'';
- d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} item</h3>${id?'<div id=cov></div>':''}<label>Name<input name=name value="${esc(it.name)}"></label><label>Link<input name=link value="${esc(it.link)}"></label>
-  <div class=g2>${sr}</div><div class=g2><label>Subtype<select name=subtype_id><option value="">\u2014</option>${sub.map(x=>`<option value="${x.subtype_id}" ${x.subtype_id==it.subtype_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>${pn}
+ const sr=sel('franchise_id','Franchise',[...frs.map(f=>[f.franchise_id,f.name]),...(cur?[[cur.franchise_id,cur.name+' (finalized)']]:[])])+sel('series_id','Series',sers.map(x=>[x.series_id,x.name]));
+ d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} item</h3>${id?'<div id=cov></div>':''}${nv?`<p class=nav>${nb('previous','\u25c0 Previous','+ Previous')} <button type=button data-go=series>${esc(nv.series_name)} (${nv.position}/${nv.total})</button> ${nb('next','Next \u25b6','Next +')}</p>`:''}<label>Name<input name=name value="${esc(it.name)}"></label><label>Link<input name=link value="${esc(it.link)}"></label>
+  <div class=g2>${sr}</div><div class=g2><label>Subtype<select name=subtype_id><option value="">\u2014</option>${sub.map(x=>`<option value="${x.subtype_id}" ${x.subtype_id==it.subtype_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
   ${f('started','Started (DD-MM-YYYY)',dmy(it.started))}${f('latest','Latest (DD-MM-YYYY)',dmy(it.latest))}${f('finished','Finished (DD-MM-YYYY)',dmy(it.finished))}
   <span data-s=cm>${f('increment','Increment')}</span><span data-s=cm>${f('cumulative','Cumulative')}</span><span data-s=c>${f('total','Total')}</span>${ck('active')}${ck('consumable')}${ck('measurable')}</div>
-  <p><button value=save>Save Changes</button> ${id?'<button value=finish>Finish</button>'+(it.can_reclose?'<button value=reclose>Reclose</button>':'<button value=reopen>Reopen</button>')+'<button value=del>Delete</button>':''} <button value=x>Close</button></p>
-  ${id?'<h4>Events</h4><input id=nt maxlength=140 placeholder="Add a note (140 max)"><button value=note>Add</button><div id=ev></div>':''}</form>`;
+  <p><button value=save>Save Changes</button> ${id?'<button value=finish>Finish</button>'+(it.can_reclose?'<button value=reclose>Reclose</button>':'<button value=reopen>Reopen</button>')+'<button value=del>Delete</button>':''} <button value=x>Close</button></p>${id?`<p><button type=button id=bub>Break up\u2026</button>${it.franchise_id||it.series_id?'':' <button type=button id=mfb>Make franchise &amp; series</button>'}</p><p id=bu hidden>Break into <input id=bun type=number min=2 max=100 value=2 style="width:4.5em"> <select id=buw>${bw.map(w=>`<option>${w}</option>`).join('')}</select> <button type=button id=bugo>Break up</button><br><small>Keeps the name ("${esc(it.name)} ${bw[0]} 1"\u2026), franchise and series.</small></p>`:''}
+  ${id?'<h4>Events</h4><input id=nt maxlength=140 placeholder="Add a note (140 max)"><button value=note>Add</button><div id=ev class=events></div>':''}</form>`;
  d.showModal();
  if(id)loadEv(id,null);if(id)coverUI($('#cov'),'item',id);
+ d.querySelectorAll('[data-go]').forEach(b=>b.onclick=async()=>{const k=b.dataset.go;
+  if(k!='series'&&!nv[k]){const name=prompt(`Add a new item as the ${k} item in "${nv.series_name}". Name:`,nv.suggest?.[k]||'');if(name===null)return;
+   try{const n=await api(`items/${id}/adjacent`,'POST',{direction:k,name});toast('Item added to the series');d.close();reload();edit(n.item_id,s,reload)}catch(x){toast(x.message)}return}
+  d.close();k=='series'?collEdit(nv.series_id,'series',reload):edit(nv[k].item_id,s,reload)});
+ const bub=$('#bub');if(bub){bub.onclick=()=>$('#bu').hidden=!$('#bu').hidden;
+  $('#bugo').onclick=async()=>{const n=+$('#bun').value,w=$('#buw').value;if(!confirm(`Break "${it.name}" into ${n} items (${w} 1\u2013${n})?`))return;try{await api(`items/${id}/break-up`,'POST',{count:n,word:w});toast(`Broken up into ${n}`);d.close();reload()}catch(x){toast(x.message)}};
+  const mf=$('#mfb');if(mf)mf.onclick=async()=>{if(!confirm(`Make a franchise and series named after "${it.name}"?`))return;try{await api(`items/${id}/make-franchise`,'POST');toast('Franchise and series created');d.close();reload()}catch(x){toast(x.message)}}}
  const vis=()=>{const F=d.querySelector('form'),c=F.consumable.checked,m=F.measurable.checked;d.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s=='cm'?!(c||m):!c)};
  d.querySelectorAll('[name=consumable],[name=measurable]').forEach(x=>x.onchange=vis);vis();
  const nt=$('#nt');if(nt)nt.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nt.nextElementSibling.click()}};
@@ -106,17 +122,18 @@ async function edit(id,s,reload){const T=await api('types');const it=id?await ap
    else if(a=='del'&&confirm('Delete?'))await api('items/'+id,'DELETE');
    else if(a=='note'){await api(`items/${id}/notes`,'POST',{note:$('#nt').value});e.preventDefault();loadEv(id,null);$('#nt').value='';return}
   }catch(x){e.preventDefault();toast(x.message);return}d.close();reload()}}
+const ts=d=>{if(!d)return'';const t=new Date(d),p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`};
 async function loadEv(id,before){const ev=await api(`items/${id}/events?limit=10`+(before?'&before='+before:''));
- $('#ev').innerHTML=ev.map(e=>`<div><small>${fmt(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
+ $('#ev').innerHTML=ev.map(e=>`<div><small>${ts(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
 const COLL={franchises:'franchise',series:'series'};
 async function coverUI(box,kind,id){const c=await api(`cover/${kind}/${id}`);
- box.innerHTML=(c.cover?`<img src="/images/${c.cover}" style="max-width:min(100%,400px);max-height:300px;object-fit:contain"><br><small>${c.from!=kind?'Inherited from '+c.from+' \u00b7 ':''}<a target=_blank href="/images/${c.original}">original</a></small><br>`:'')+`<input id=cu placeholder="Image URL"><button type=button id=cf>Fetch</button> <input type=file id=cp accept="image/*"> <button type=button id=cr>Remove</button>`;
+ box.innerHTML=(c.cover?`<img src="/images/${c.cover}" style="max-width:min(100%,500px);max-height:500px;object-fit:contain"><br><small>${c.from!=kind?'Inherited from '+c.from+' \u00b7 ':''}<a target=_blank href="/images/${c.original}">original</a></small><br>`:'')+`<input id=cu placeholder="Image URL"><button type=button id=cf>Fetch</button> <input type=file id=cp accept="image/*"> <button type=button id=cr>Remove</button>`;
  const go=async p=>{try{await p;toast('Cover updated');coverUI(box,kind,id)}catch(x){toast(x.message)}};
  box.querySelector('#cf').onclick=()=>go(api(`cover/${kind}/${id}/url`,'POST',{url:box.querySelector('#cu').value}));
  box.querySelector('#cp').onchange=e=>{const fd=new FormData();fd.append('file',e.target.files[0]);go(fetch(`/api/cover/${kind}/${id}/upload`,{method:'POST',body:fd}).then(r=>{if(!r.ok)throw new Error('Upload failed')}))};
  box.querySelector('#cr').onclick=()=>go(api(`cover/${kind}/${id}`,'DELETE'))}
-function collCard(it,kind,reload){const c=document.createElement('div');c.className='card';c.style.setProperty('--s',COL[it.strip]||'transparent');
- c.innerHTML=`${it.cover?`<img src="/images/${it.cover}" alt="">`:''}<span class=t>${esc(it.name)}</span>${it.started?`<small>Started ${fmt(it.started)}</small>`:''}${it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}`;
+function collCard(it,kind,reload){const sk=kind=='franchise'?'franchises':'series',o=state[sk]?.card||{strip:true,props:['cover','started','latest']},on=k=>o.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
+ c.innerHTML=`${on('cover')&&it.cover?`<img src="/images/${(state[sk]?.size>500&&it.cover_full)||it.cover}" alt="">`:''}<span class=t>${esc(it.name)}</span>${on('started')&&it.started?`<small>Started ${fmt(it.started)}</small>`:''}${on('latest')&&it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}`;
  const open=()=>collEdit(it[kind+'_id'],kind,reload);
  c.onclick=()=>runPress(it,kind=='franchise'?'franchises':'series',c,reload,kind);
  c.oncontextmenu=e=>{e.preventDefault();open()};c.ontouchstart=()=>{c._t=setTimeout(open,600)};c.ontouchend=c.ontouchmove=()=>clearTimeout(c._t);return c}
@@ -124,15 +141,19 @@ async function collEdit(id,kind,reload){const d=$('#dlg');const it=id?await api(
  d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} ${kind}</h3>${id?'<div id=cov></div>':''}<label>Name<input name=name value="${esc(it.name)}"></label>
  ${kind=='franchise'?`<label><input type=checkbox name=finalized ${it.finalized?'checked':''}> Finalized</label>`:`<label>Franchise<select name=franchise_id>${frs.map(f=>`<option value="${f.franchise_id}" ${f.franchise_id==it.franchise_id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>`}
  <p><button value=save>Save Changes</button>${id?'<button value=del>Delete</button>':''}<button value=x>Close</button></p>
- ${id?`<h4>${kind=='franchise'?'Series':'Items'}</h4>`+it.backlinks.map(b=>`<div><small>${esc(b.name)}</small></div>`).join(''):''}</form>`;
+ ${id?`<h4>${kind=='franchise'?'Series':'Items, in order'}</h4>`+it.backlinks.map((b,i)=>kind=='series'?`<div style="text-align:left"><button type=button data-mv="${i}:-1" ${i?'':'disabled'}>\u2191</button><button type=button data-mv="${i}:1" ${i<it.backlinks.length-1?'':'disabled'}>\u2193</button> ${b.cover?`<img src="/images/${b.cover}" style="height:36px;vertical-align:middle"> `:''}<a href="#" data-open="${b.item_id}">${esc(b.name)}</a> ${b.has_cover?`<button type=button data-pf="${b.item_id}">Use as series cover</button>`:''}</div>`:`<div style="text-align:left">${b.cover?`<img src="/images/${b.cover}" style="height:36px;vertical-align:middle"> `:''}<small>${esc(b.name)}</small> ${b.has_cover?`<button type=button data-pf="${b.series_id}">Use as franchise cover</button>`:''}</div>`).join(''):''}</form>`;
  d.showModal();if(id)coverUI($('#cov'),kind,id);
+ if(kind=='series'&&id){d.querySelectorAll('[data-mv]').forEach(b=>b.onclick=async()=>{const [i,dl]=b.dataset.mv.split(':').map(Number),ids=it.backlinks.map(x=>x.item_id);[ids[i],ids[i+dl]]=[ids[i+dl],ids[i]];try{await api(`series/${id}/order`,'PUT',{item_ids:ids});collEdit(id,kind,reload)}catch(x){toast(x.message)}});
+  d.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();d.close();edit(a.dataset.open,'all',reload)});
+  d.querySelectorAll('[data-pf]').forEach(b=>b.onclick=async()=>{try{await api(`cover/series/${id}/pilfer`,'POST',{item_id:b.dataset.pf});toast('Series cover updated');coverUI($('#cov'),kind,id);reload()}catch(x){toast(x.message)}})}
+ if(kind=='franchise'&&id)d.querySelectorAll('[data-pf]').forEach(b=>b.onclick=async()=>{try{await api(`cover/franchise/${id}/pilfer`,'POST',{series_id:b.dataset.pf});toast('Franchise cover updated');coverUI($('#cov'),kind,id);reload()}catch(x){toast(x.message)}});
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
   const fd=new FormData(e.target),body={name:fd.get('name')};kind=='franchise'?body.finalized=fd.has('finalized')?1:0:body.franchise_id=fd.get('franchise_id');
   try{if(a=='save')await api(id?`collections/${kind}/${id}`:`collections/${kind}`,id?'PATCH':'POST',body);else if(a=='del'&&confirm('Delete?'))await api(`collections/${kind}/${id}`,'DELETE');d.close();reload()}catch(x){toast(x.message)}}}
 const SC={purple:'#8b5cf6',green:'#22c55e',yellow:'#eab308',sand:'#d6b98c'};
 function applyColors(cfg){for(const k in SC)document.documentElement.style.setProperty('--'+k,cfg['color_'+k]||SC[k])}
 const put=b=>api('config','PUT',b);
-async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-meta'),api(`views/${s}/${n}`)]);const d=$('#dlg'),sp={sorts:V.sorts,filter:V.filter,press:V.press},keys=Object.keys(M.fields);
+async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-meta'),api(`views/${s}/${n}`)]);const d=$('#dlg'),sp={sorts:V.sorts,filter:V.filter,press:V.press,card:V.card,card_size:V.card_size},keys=Object.keys(M.fields);
  const opt=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
  const node=(g,parent)=>{const el=document.createElement('div');el.style.cssText='border-left:2px solid #8886;margin:4px 0 4px 8px;padding-left:6px;text-align:left';
   if(g.children){el.innerHTML=`<select>${opt(['and','or'],g.op)}</select> <button type=button class=ac>+ condition</button><button type=button class=ag>+ group</button>${parent?'<button type=button class=x>\u2715</button>':''}`;
@@ -146,7 +167,7 @@ async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-me
    el.querySelector('.f').onchange=e=>{g.field=e.target.value;g.op=M.ops[M.fields[g.field]][0];g.value=null;draw()};
    el.querySelector('.o').onchange=e=>{g.op=e.target.value;g.value=null;draw()}}
   const x=el.querySelector(':scope > .x');if(x)x.onclick=()=>{parent.children.splice(parent.children.indexOf(g),1);draw()};return el};
- const draw=()=>{d.innerHTML=`<form method=dialog><h3>View ${n} \u2014 ${s}</h3><div ${COLL[s]?'hidden':''}><h4>Sort (max 10)</h4><div id=so></div><button type=button id=as>+ sort</button><h4>Filter</h4><div id=fl></div></div><h4>Press action</h4><div id=pa></div><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
+ const draw=()=>{d.innerHTML=`<form method=dialog><h3>View ${n} \u2014 ${s}</h3><div ${COLL[s]?'hidden':''}><h4>Sort (max 10)</h4><div id=so></div><button type=button id=as>+ sort</button><h4>Filter</h4><div id=fl></div></div><h4>Press action</h4><div id=pa></div><h4>Card</h4><div id=cd></div><small>The name is always shown.</small><p>Card size limit for the whole section: <select id=cz><option value="">Default (${CARD_MAXIMUM_DIMENSIONS.w}\u00d7${CARD_MAXIMUM_DIMENSIONS.h})</option><option value=250>250\u00d7250</option><option value=1000>1000\u00d71000</option></select></p><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
   const so=$('#so');so.innerHTML=sp.sorts.map((x,i)=>`<div><select data-i=${i} data-k=field>${opt(keys,x.field)}</select><select data-i=${i} data-k=dir>${opt(['asc','desc'],x.dir)}</select><select data-i=${i} data-k=nulls>${opt(['first','last'],x.nulls||'last')}</select><button type=button data-rm=${i}>\u2715</button></div>`).join('');
   so.onchange=e=>{if(e.target.dataset.k)sp.sorts[e.target.dataset.i][e.target.dataset.k]=e.target.value};
   so.onclick=e=>{if(e.target.dataset.rm!=null){sp.sorts.splice(+e.target.dataset.rm,1);draw()}};
@@ -154,39 +175,62 @@ async function viewEdit(s,n,reload){const [M,V]=await Promise.all([api('query-me
   $('#fl').append(node(sp.filter,null));
   $('#pa').innerHTML=(COLL[s]?['confetti','noaction','google']:Object.keys(PRESS_LABELS)).map(k=>`<label><input type=checkbox data-p=${k} ${sp.press.includes(k)?'checked':''}> ${PRESS_LABELS[k]}</label>`).join('');
   $('#pa').onchange=e=>{const k=e.target.dataset.p;sp.press=sp.press.filter(x=>x!=k);if(e.target.checked)sp.press.push(k)};
+  $('#cd').innerHTML=`<label style="display:block"><input type=checkbox data-strip ${sp.card.strip?'checked':''}> Show the strip color</label>`+(COLL[s]?['cover','started','latest']:Object.keys(CARD_LABELS)).map(k=>`<label style="display:inline-block;margin:2px 8px"><input type=checkbox data-cp=${k} ${sp.card.props.includes(k)?'checked':''}> ${CARD_LABELS[k]}</label>`).join('');
+  $('#cd').onchange=e=>{if(e.target.dataset.strip!=null)sp.card.strip=e.target.checked;else{const k=e.target.dataset.cp;sp.card.props=sp.card.props.filter(x=>x!=k);if(e.target.checked)sp.card.props.push(k)}};
+  $('#cz').value=sp.card_size??'';$('#cz').onchange=e=>sp.card_size=e.target.value?+e.target.value:null;
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
    try{if(a=='save')await api(`views/${s}/${n}`,'PUT',sp);else if(!confirm('Reset this view to its default?'))return;else await api(`views/${s}/${n}`,'DELETE');d.close();state[s].pv=null;reload();toast(a=='save'?'View saved':'View reset')}catch(x){toast(x.message)}}};
  draw();d.showModal()}
-async function renderSettings(m){const cfg=await api('config');
+async function renderSettings(m){const cfg=await api('config'),T=await api('types');
  m.innerHTML=`<h1>Settings</h1><h2>Coloring</h2><p>Mode <input type=range id=md min=0 max=2 value=${MODES.indexOf(mode)}> <span id=mn>${mode}</span></p>
  <p>${Object.keys(SC).map(k=>`${k} <input type=color data-k=${k} value="${cfg['color_'+k]||SC[k]}">`).join(' ')} <button id=cres>Reset colors</button></p>
  <h2>Restore data</h2><p><button id=ez>Export everything (zip)</button></p><p>Import zip (replaces all data): <input type=file id=iz accept=".zip"></p>
  <h2>CSV (items only)</h2><p><a href="/api/export/csv"><button>Export items (csv)</button></a> <a href="/api/export/types-csv"><button>Export types &amp; subtypes (csv)</button></a></p><p>Import csv: <input type=file id=ic accept=".csv"></p>
+ <h2>Mass insert items (csv)</h2><p>Type for rows without a valid type: <select id=bt><option value="">\u2014 (my CSV has a type column)</option>${T.types.map(t=>`<option>${t.name}</option>`).join('')}</select></p><p>Insert csv: <input type=file id=ib accept=".csv"></p>
+ <h2>Mass update (csv)</h2><p><b>1. Export</b> \u2014 update <select id=uk><option value=item>items</option><option value=franchise>franchises</option><option value=series>series</option></select></p>
+ <p>Properties to update:</p><div id=up></div>
+ <p>Covers: <select id=uc><option value=none>don't update covers</option><option value=all>all rows</option><option value=missing>only rows without a cover</option></select> <button id=ue>Export for update</button></p>
+ <p><b>2. Import the edited csv</b> (exactly one of item_id, franchise_id or series_id)</p><p>CSV: <input type=file id=uf accept=".csv"></p>
+ <p>If it uses image_key, send the <code>new_images</code> folder <input type=file id=ud webkitdirectory multiple> or a zip of it <input type=file id=uz accept=".zip"></p><p><button id=ur>Run update</button></p>
  <h2>Jobs</h2><div id=jobs></div><div id=res></div>`;
  $('#md').oninput=e=>{setMode(MODES[e.target.value]);$('#mn').textContent=mode;put({mode})};
  m.querySelectorAll('input[type=color]').forEach(i=>i.onchange=async()=>applyColors(await put({['color_'+i.dataset.k]:i.value})));
  $('#cres').onclick=async()=>{applyColors(await put(Object.fromEntries(Object.keys(SC).map(k=>['color_'+k,null]))));renderSettings(m)};
- const start=async(kind,f)=>{const fd=new FormData();if(f)fd.append('file',f);const r=await fetch('/api/jobs/'+kind,{method:'POST',body:fd});if(!r.ok){toast((await r.json()).detail||'Failed');return}poll()};
+ const start=async(kind,f,t)=>{const fd=new FormData();if(f)fd.append('file',f);if(t)fd.append('type',t);const r=await fetch('/api/jobs/'+kind,{method:'POST',body:fd});if(!r.ok){toast((await r.json()).detail||'Failed');return}poll()};
  $('#ez').onclick=()=>start('zip-export');
  $('#iz').onchange=e=>confirm('This replaces ALL current data. Continue?')&&start('zip-import',e.target.files[0]);
  $('#ic').onchange=e=>start('csv-import',e.target.files[0]);
+ $('#ib').onchange=e=>{start('csv-insert',e.target.files[0],$('#bt').value);e.target.value=''};
+ const UP={item:['name','type','subtype','franchise','series','latest','started','finished','link','active','consumable','measurable','increment','cumulative','total'],franchise:['name','finalized'],series:['name','franchise']};
+ const drawUp=()=>{$('#up').innerHTML=UP[$('#uk').value].map(p=>`<label style="display:inline-block;margin:2px 8px"><input type=checkbox value=${p}> ${p}</label>`).join('')};$('#uk').onchange=drawUp;drawUp();
+ $('#ue').onclick=async()=>{const kind=$('#uk').value,props=[...$('#up').querySelectorAll('input:checked')].map(x=>x.value);
+  const r=await fetch(`/api/export/update?kind=${kind}&props=${props.join(',')}&covers=${$('#uc').value}`);if(!r.ok){toast((await r.json()).detail||'Failed');return}
+  Object.assign(document.createElement('a'),{href:URL.createObjectURL(await r.blob()),download:`update-${kind}.csv`}).click()};
+ $('#ur').onclick=async()=>{const f=$('#uf').files[0];if(!f){toast('Choose the edited CSV first');return}const fd=new FormData();fd.append('file',f);
+  const dir=[...$('#ud').files],zp=$('#uz').files[0];
+  if(dir.length){const root=dir[0].webkitRelativePath.split('/')[0];if(root!='new_images'){toast(`The folder must be named new_images (yours is "${root}")`);return}dir.forEach(x=>fd.append('images',x,x.webkitRelativePath))}
+  if(zp)fd.append('zip',zp);
+  const r=await fetch('/api/jobs/csv-update',{method:'POST',body:fd});if(!r.ok){toast((await r.json()).detail||'Failed');return}poll()};
  poll()}
 async function poll(){const box=$('#jobs');if(!box)return;const js=await api('jobs');
  box.innerHTML=js.map(j=>`<div><b>${j.kind}</b> ${j.status} ${j.status=='running'&&j.eta!=null?`(~${Math.ceil(j.eta)}s left)`:j.finished?`(${j.elapsed}s)`:''}<br><progress max=1 value=${j.progress}></progress>
-  ${j.status=='done'&&j.kind=='zip-export'?`<a href="/api/jobs/${j.id}/download"><button>Download</button></a>`:''}${j.status=='done'&&j.kind=='csv-import'?`<button data-r=${j.id}>Show result</button>`:''}
-  <details><summary>Log</summary><pre style="text-align:left;white-space:pre-wrap">${esc(j.log.join('\n'))}</pre></details></div>`).join('');
+  ${j.status=='done'&&j.kind=='zip-export'?`<a href="/api/jobs/${j.id}/download"><button>Download</button></a>`:''}${j.status=='done'&&['csv-import','csv-insert','csv-update'].includes(j.kind)?`<button data-r=${j.id}>Show result</button>`:''}
+  <details><summary>Log</summary><pre style="text-align:left;white-space:pre-wrap">${j.log.map(l=>`<span style=\"color:${l.includes(' [ok] ')?'#16a34a':l.includes(' [err] ')?'#dc2626':'inherit'}\">${esc(l)}</span>`).join('\n')}</pre></details></div>`).join('');
  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>showCsv((await api('jobs/'+b.dataset.r)).result));
  if(js.some(j=>j.status=='queued'||j.status=='running'))setTimeout(poll,700)}
 function showCsv(r){const rows=[...r.failed.map(f=>[f.line,'failed',f.error,JSON.stringify(f.row)]),...r.dropped.map(d=>[d.line,'dropped',d.column,d.value])];
- $('#res').innerHTML=`<p>Inserted ${r.inserted}, updated ${r.updated}, failed ${r.failed.length}.${r.dropped_columns.length?' Dropped columns: '+esc(r.dropped_columns.join(', ')):''}</p>`+r.failed.map(f=>`<p style="color:#b45309;background:#fef3c7;border-radius:6px">Line ${f.line}: ${esc(f.error)}</p>`).join('')+r.dropped.map(d=>`<p><small>Line ${d.line}: dropped ${esc(d.column)} = ${esc(d.value)}</small></p>`).join('');
+ $('#res').innerHTML=`<p>${r.inserted!=null?'Inserted '+r.inserted+', updated':'Updated'} ${r.updated}, ${r.skipped!=null?'skipped '+r.skipped+' (already exist), ':''}${r.covers_ok!=null?'covers ok '+r.covers_ok+', covers failed '+r.covers_failed+', ':''}failed ${r.failed.length}.${r.dropped_columns.length?' Dropped columns: '+esc(r.dropped_columns.join(', ')):''}</p>`+r.failed.map(f=>`<p style="color:#b45309;background:#fef3c7;border-radius:6px">Line ${f.line}: ${esc(f.error)}</p>`).join('')+r.dropped.map(d=>`<p><small>Line ${d.line}: dropped ${esc(d.column)} = ${esc(d.value)}</small></p>`).join('');
  if(rows.length){const b=document.createElement('button');b.textContent='Download problems (csv)';b.onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const u=URL.createObjectURL(new Blob([['line,kind,detail,data',...rows.map(r=>r.map(q).join(','))].join('\n')],{type:'text/csv'}));Object.assign(document.createElement('a'),{href:u,download:'import-problems.csv'}).click()};$('#res').append(b)}}
 api('config').then(cfg=>{applyColors(cfg);if(cfg.mode)setMode(cfg.mode)}).catch(()=>{});
-const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',google:'Open Google search'};
+const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',link:'Open the item\u2019s link (if it has one)',google:'Open Google search'};
+const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (cumulative / total)'};
+const safeUrl=u=>{try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
 async function runPress(it,s,c,reload,kind){const a=state[s]?.press||[],id=it.item_id;
  try{if(a.includes('touch'))await api(`items/${id}/press`,'POST');if(a.includes('event'))await api(`items/${id}/event?kind=press`,'POST');if(a.includes('want'))await api(`items/${id}/event?kind=want`,'POST');
   if(a.includes('confetti'))confetti();
   if(a.some(x=>['touch','event','want'].includes(x))){toast('Logged');reload()}
   else if(a.includes('noaction')){c.classList.remove('noact');void c.offsetWidth;c.classList.add('noact');setTimeout(()=>c.classList.remove('noact'),1000)}
-  if(a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(kind?`When is the next installment of ${it.name}?`:`Is ${it.name} out yet?`))}catch(x){toast(x.message)}}
-renderTabs();renderMain();
+  const go=a.includes('link')&&!kind&&it.link?safeUrl(it.link.trim()):null;if(a.includes('link')&&!kind&&it.link&&!go)toast('That link is not a valid web address');
+  if(go)location.assign(go);else if(a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(kind?`When is the next installment of ${it.name}?`:`Is ${it.name} out yet?`))}catch(x){toast(x.message)}}
+renderTabs();renderMain();document.fonts.ready.then(renderTabs);
 </script></body></html>

@@ -13,7 +13,7 @@ def submit(kind, fn):
     def run():
         j["status"], j["started"] = "running", time.time()
         def prog(done, total): j["progress"] = done / total if total else 1.0
-        def log(m): j["log"].append(f"{db.now()} {m}")
+        def log(m, level=None): j["log"].append(f"{db.now()} " + (f"[{level}] " if level else "") + m)
         try:
             r = fn(prog, log)
             if isinstance(r, bytes): j["_file"], r = r, None

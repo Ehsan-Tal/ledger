@@ -1,0 +1,22 @@
+name: ddledger
+
+services:
+  ddledger:
+    build: .
+    container_name: ddledger        # other containers on home-net reach it at http://ddledger:8004
+    restart: unless-stopped
+    ports:
+      - "8004:8004"  # lets it be binded to outside     
+    expose:
+      - "8004"
+    volumes:
+      - ddledger-data:/app/data     # database + cover images
+    networks:
+      - home-net
+
+volumes:
+  ddledger-data:
+
+networks:
+  home-net:
+    external: true
