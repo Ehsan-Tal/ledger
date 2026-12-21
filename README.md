@@ -1,5 +1,7 @@
 # ledger
 
+note! run.sh runs locally for quicker tests. the docker file runs the app proper
+
 Solution to my need to mark or make a record what I watched/read/listened to/did/played/did in a way much faster than making it in Notion and much prettier than using the terminal. (posters and local networks)
 
 This is claude's handiwork. I've made ones before, and they worked which is why I bring lots of data to it. Will have to decouple the database since in case I hand in poorly thought out instructions, or delete the data myself.

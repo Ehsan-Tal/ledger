@@ -101,7 +101,7 @@ def get_view(c, section, n):
 def put_view(c, section, n, body):
     if "card_size" in body:  # stored once per section, not per view
         v = body["card_size"]
-        if v not in (None, 150, 1000) or isinstance(v, bool): raise ValueError("Card size must be 150 or 1000")
+        if v not in (None, 100, 180, 240, 480, 720) or isinstance(v, bool): raise ValueError("Card size must be 100 180 240 480 720")
         if v is None: c.execute("DELETE FROM configuration WHERE key=?", (f"card_size:{section}",))
         else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"card_size:{section}", json.dumps(v)))
     spec = get_view(c, section, n); spec.pop("modified"); spec.pop("card_size", None)

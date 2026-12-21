@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PORT="${PORT:-8004}"
+PORT="${PORT:-8104}"
 PY="${PYTHON:-python3}"
 
 HOST="0.0.0.0"
