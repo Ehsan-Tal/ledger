@@ -3,9 +3,9 @@ import datetime as dt, json
 from .db import FMT
 from . import images, services as svc
 
-SECTIONS = {"reading", "daily", "doing", "watching", "listening", "all", "franchises", "series"}
+SECTIONS = {"reading", "daily", "doing", "watching", "listening", "tools", "all", "franchises", "series"}
 ATOMS = {"touch", "event", "want", "confetti", "noaction", "google", "link"}
-ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress"}  # card properties (the name is always shown)
+ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress", "active"}  # card properties (the name is always shown)
 COLL_PROPS = {"cover", "started", "latest"}
 # Default press actions per section and view (user-toggleable per view). Empty list = nothing happens.
 _ev = {1: ["event"], 2: ["noaction"], 3: ["noaction"], 4: ["want"]}
@@ -22,6 +22,7 @@ UP_NEXT = """(CASE WHEN EXISTS (
             WHERE e.series_id = me.series_id AND (ei.active = 1 OR ei.finished IS NOT NULL)))
   ) THEN 1 ELSE 0 END)"""
 FIVE_VIEWS = {"reading", "doing", "watching"}  # the library sections that have a View 5
+TWO_VIEWS = {"tools"}  # ...and the one that only has two
 
 FIELDS = {  # key: (sql expression, kind)
  "name": ("i.name", "text"), "link": ("i.link", "text"),
@@ -79,12 +80,14 @@ def default_view(section, n):
                                                     "card": {"strip": True, "props": ["cover", "started", "latest"]}}
     if section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
+    elif section == "tools": f = C("active", "is_true") if n == 1 else None  # View 1: active tools, View 2: all
     else: f = {1: G("or", C("active", "is_true"), C("finished", "within", {"n": 2, "unit": "weeks"})), 2: C("finished", "not_empty"),
                4: G("and", C("active", "is_false"), G("or", C("latest", "not_empty"), C("started", "not_empty")), C("finished", "empty"), C("reminder", "empty")),  # lapsed
                5: G("or", C("up_next", "is_true"), C("reminder", "not_empty"),  # next in store
                   G("and", C("active", "is_false"), C("started", "empty"), C("latest", "empty"), C("finished", "empty"), C("reminder", "empty")))}.get(n)
-    return {"sorts": [S("name", "asc", "last")] if section == "all" else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
-            "card": {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])}}
+    return {"sorts": [S("name", "asc", "last")] if section in ("all", "tools") else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
+            "card": ({"strip": False, "props": ["cover", "subtype", "link", "latest", "active"]} if section == "tools"
+                     else {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])})}
 
 def get_view(c, section, n):
     d = default_view(section, n)

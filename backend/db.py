@@ -141,13 +141,30 @@ MIGRATIONS.append(_series_order)
 MIGRATIONS.append("ALTER TABLE item ADD COLUMN reminder TEXT;")  # a date like finished/latest/started
 MIGRATIONS.append("UPDATE configuration SET value='150' WHERE key LIKE 'card_size:%' AND value='250';")  # the small card option is now 150
 
+def _tools_type(c):
+    """Adds the 'tools' type. The type table's CHECK lists the allowed names, so the table is rebuilt (foreign keys off, as for item)."""
+    c.commit(); c.execute("PRAGMA foreign_keys=OFF")
+    ddl = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='type'").fetchone()[0]
+    new = re.sub(r'^CREATE TABLE\s+"?type"?\s*\(', "CREATE TABLE type_new(", ddl.replace("'listening'", "'listening','tools'", 1), count=1)
+    if "'tools'" not in new or "type_new" not in new: raise RuntimeError("Could not rewrite the type table definition")
+    cols = ",".join(r[1] for r in c.execute("PRAGMA table_info(type)").fetchall())
+    c.execute(new); c.execute(f"INSERT INTO type_new({cols}) SELECT {cols} FROM type")
+    c.execute("DROP TABLE type"); c.execute("ALTER TABLE type_new RENAME TO type")
+    if c.execute("SELECT 1 FROM type").fetchone():  # existing data; a brand-new database gets all its types from the seed
+        tid, (past, ger) = uid(), TYPES["tools"]
+        c.execute("INSERT INTO type VALUES(?,?,?,?)", (tid, "tools", past, ger))
+        for n, (u, su) in SUBTYPES["tools"].items(): c.execute("INSERT INTO subtype VALUES(?,?,?,?,?)", (uid(), tid, n, u, su))
+    c.commit(); c.execute("PRAGMA foreign_keys=ON")
+
+MIGRATIONS.append(_tools_type)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s
 
 TYPES = {"reading": ("read", "reading"), "daily": ("continued with", "continuing with"),
          "doing": ("did", "doing"), "watching": ("watched", "watching"),
-         "listening": ("listened", "listening")}
+         "listening": ("listened", "listening"), "tools": ("used", "using")}
 SUBTYPES = {  # name: (unit, subunit)
  "reading": {"Short Stories": (None, None), "Novels": ("Novel", "Pages"), "Books": ("Book", "Pages"),
    "Epics": ("Epic", "Pages"), "Comics": ("Volume", "Issue"), "Comic Serials": (None, None),
@@ -161,6 +178,7 @@ SUBTYPES = {  # name: (unit, subunit)
    "Plays": ("Play", "Act"), "Documentaries": (None, None),
    "Paintings and similar visual stills": (None, None)},
  "listening": {"Albums": (None, None), "Podcasts": ("Season", "Episode")},
+ "tools": {n: (None, None) for n in ("Desktop", "Browser", "Phone", "Identity", "Accounts")},
 }
 
 def init():

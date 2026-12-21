@@ -105,7 +105,7 @@ async def izip(file: UploadFile = File(...)):
     return {"ok": True}
 
 def _sn(section, n):
-    if section not in query.SECTIONS or n not in ((1, 2, 3, 4, 5) if section in query.FIVE_VIEWS else (1, 2, 3, 4)): raise HTTPException(404)
+    if section not in query.SECTIONS or n not in ((1, 2) if section in query.TWO_VIEWS else (1, 2, 3, 4, 5) if section in query.FIVE_VIEWS else (1, 2, 3, 4)): raise HTTPException(404)
 
 @router.get("/query-meta")
 def qmeta():

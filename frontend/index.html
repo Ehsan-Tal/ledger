@@ -50,7 +50,7 @@ function confetti(){const cv=$('#cv'),x=cv.getContext('2d');cv.width=innerWidth;
  const ps=Array.from({length:120},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14,c:`hsl(${Math.random()*360},90%,60%)`}));let f=0;
  (function s(){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;x.fillStyle=p.c;x.fillRect(p.x,p.y,6,6)});if(++f<90)requestAnimationFrame(s);else x.clearRect(0,0,cv.width,cv.height)})()}
 // layout config (tabs composable; persisted in localStorage — settings UI is a TODO)
-const SECTIONS=['reading','daily','doing','watching','listening'];
+const SECTIONS=['reading','daily','doing','watching','listening','tools'];
 let TABS=JSON.parse(localStorage.tabs||'null')||[{name:'Library',sections:SECTIONS},{name:'Collections',sections:['franchises','series']},{name:'Debug',sections:['all']}];
 let tab=0;const state={};
 function renderTabs(){const n=$('#tabs');n.innerHTML='';TABS.forEach((t,i)=>{const b=document.createElement('button');
@@ -62,7 +62,7 @@ async function renderMain(){const m=$('#main');m.innerHTML='';if(tab<0)return re
   m.append(el);const st=state[s]??={view:1,page:1,per:15,q:''};buildSection(el,s,st)}
  m.insertAdjacentHTML('beforeend','<p>end of thing. bye.</p>')}
 async function buildSection(el,s,st){const bar=el.querySelector('.bar'),grid=el.querySelector('.grid'),pg=el.querySelector('.pg');
- bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${(['reading','doing','watching'].includes(s)?[1,2,3,4,5]:[1,2,3,4]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
+ bar.innerHTML=`<input placeholder="Search" value="${st.q}"><select>${(s=='tools'?[1,2]:['reading','doing','watching'].includes(s)?[1,2,3,4,5]:[1,2,3,4]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button>+ New</button><button>View</button>`;
  const [q,vw,nw,vb]=bar.children;vb.onclick=()=>viewEdit(s,st.view,()=>buildSection(el,s,st));q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
  nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,s,()=>buildSection(el,s,st));
  const co=COLL[s];if(st.pv!==st.view){const sp=await api(`views/${s}/${st.view}`);st.per=sp.per_page;st.press=sp.press;st.card=sp.card;st.size=sp.card_size;st.pv=st.view}el.style.setProperty('--cxw',(st.size||CARD_MAXIMUM_DIMENSIONS.w)+'px');el.style.setProperty('--cxh',(st.size||CARD_MAXIMUM_DIMENSIONS.h)+'px');const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;const r=co?await api(`collections/${co}?${qs}`):await api(`items?${s!='all'?'type='+s+'&':''}${qs}`);
@@ -76,13 +76,14 @@ const fmt=d=>{if(!d)return'';const t=new Date(d),n=new Date(),day=x=>new Date(x.
  if(diff==0)return'Today';if(diff==1)return'Yesterday';if(diff>1&&diff<7)return'Last '+t.toLocaleDateString('en',{weekday:'long'});
  const o={month:'short',day:'numeric'};if(t.getFullYear()!=n.getFullYear())o.year='numeric';return t.toLocaleDateString('en',o)};
 function card(it,s,reload){if(COLL[s])return collCard(it,COLL[s],reload);const o=state[s]?.card||{strip:true,props:['cover','link','latest','finished']},on=k=>o.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
- c.innerHTML=`${on('cover')&&it.cover?`<img src="/images/${(state[s]?.size>500&&it.cover_full)||it.cover}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed)')}</span>${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('repeat')&&it.repeat?`<small>Repeat \u00d7${it.repeat}</small>`:''}${on('progress')&&it.total?`<small>${it.cumulative||0} / ${it.total}</small>`:''}${on('link')&&it.link?`<small class=lk>${esc(it.link)}</small>`:''}`;
+ c.innerHTML=`${on('cover')&&it.cover?`<img src="/images/${(state[s]?.size>500&&it.cover_full)||it.cover}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed)')}</span>${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('active')?`<small>${it.active?'Active':'Inactive'}</small>`:''}${on('repeat')&&it.repeat?`<small>Repeat \u00d7${it.repeat}</small>`:''}${on('progress')&&it.total?`<small>${it.cumulative||0} / ${it.total}</small>`:''}${on('link')&&it.link?`<small class=lk>${esc(it.link)}</small>`:''}`;
  let held;c.onclick=e=>{if(e.target.tagName=='A'||held)return;runPress(it,s,c,reload)};
  c.oncontextmenu=e=>{e.preventDefault();edit(it.item_id,s,reload)};
  c.ontouchstart=()=>{held=0;c._t=setTimeout(()=>{held=1;edit(it.item_id,s,reload)},600)};c.ontouchend=c.ontouchmove=()=>clearTimeout(c._t);return c}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dmy=d=>d?(x=>`${String(x.getDate()).padStart(2,'0')}-${String(x.getMonth()+1).padStart(2,'0')}-${x.getFullYear()}`)(new Date(d)):'';
 async function edit(id,s,reload){const T=await api('types');const it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==s)?.type_id,active:1,consumable:1,measurable:1};
+ if((T.types.find(x=>x.type_id==it.type_id)||{}).name=='tools')return toolEdit(id,it,T,reload);
  const d=$('#dlg');const f=(k,l,v=it[k])=>`<label>${l}<input name=${k} value="${esc(v)}"></label>`;
  const ck=k=>`<label><input type=checkbox name=${k} ${it[k]?'checked':''}> ${k[0].toUpperCase()+k.slice(1)}</label>`;
  const sub=T.subtypes.filter(x=>x.type_id==it.type_id),nv=it.nav,sn=(sub.find(x=>x.subtype_id==it.subtype_id)?.name||'').toLowerCase(),bw=['anime','cartoons','tv series'].includes(sn)?['Season','Part']:['comics','manga'].includes(sn)?['Vol.','Part']:['Part'],nb=(k,l,p)=>nv&&nv[k]?`<button type=button data-go=${k}>${l}</button>`:`<button type=button class=navadd data-go=${k} title="Add a ${k} item to this series">${p}</button>`;
@@ -122,6 +123,20 @@ async function edit(id,s,reload){const T=await api('types');const it=id?await ap
    else if(a=='del'&&confirm('Delete?'))await api('items/'+id,'DELETE');
    else if(a=='note'){await api(`items/${id}/notes`,'POST',{note:$('#nt').value});e.preventDefault();loadEv(id,null);$('#nt').value='';return}
   }catch(x){e.preventDefault();toast(x.message);return}d.close();reload()}}
+async function toolEdit(id,it,T,reload){const d=$('#dlg'),sub=T.subtypes.filter(x=>x.type_id==it.type_id);
+ d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} tool</h3>${id?'<div id=cov></div>':''}<label>Name<input name=name value="${esc(it.name)}"></label><label>Link<input name=link value="${esc(it.link)}"></label>
+  <div class=g2><label>Subtype<select name=subtype_id><option value="">\u2014</option>${sub.map(x=>`<option value="${x.subtype_id}" ${x.subtype_id==it.subtype_id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Latest (DD-MM-YYYY)<input name=latest value="${esc(dmy(it.latest))}"></label>
+  <label><input type=checkbox name=active ${it.active?'checked':''}> Active</label></div>
+  <p><button value=save>Save Changes</button>${id?' <button value=del>Delete</button>':''} <button value=x>Close</button></p>
+  ${id?'<h4>Events</h4><input id=nt maxlength=140 placeholder="Add a note (140 max)"><button value=note>Add</button><div id=ev class=events></div>':''}</form>`;
+ d.showModal();if(id){loadEv(id,null);coverUI($('#cov'),'item',id)}
+ const nt=$('#nt');if(nt)nt.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nt.nextElementSibling.click()}};
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
+  const body={};new FormData(e.target).forEach((v,k)=>body[k]=v===''?null:v);body.active=e.target.active.checked?1:0;delete body.nt;
+  try{if(a=='save'){id?await api('items/'+id,'PATCH',body):await api('items','POST',{...body,type_id:it.type_id});toast('Saved')}
+   else if(a=='del'){if(!confirm('Delete?'))return;await api('items/'+id,'DELETE')}
+   else if(a=='note'){await api(`items/${id}/notes`,'POST',{note:$('#nt').value});loadEv(id,null);$('#nt').value='';return}
+  }catch(x){toast(x.message);return}d.close();reload()}}
 const ts=d=>{if(!d)return'';const t=new Date(d),p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`};
 async function loadEv(id,before){const ev=await api(`items/${id}/events?limit=10`+(before?'&before='+before:''));
  $('#ev').innerHTML=ev.map(e=>`<div><small>${ts(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
@@ -225,7 +240,7 @@ function showCsv(r){const rows=[...r.failed.map(f=>[f.line,'failed',f.error,JSON
  if(rows.length){const b=document.createElement('button');b.textContent='Download problems (csv)';b.onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const u=URL.createObjectURL(new Blob([['line,kind,detail,data',...rows.map(r=>r.map(q).join(','))].join('\n')],{type:'text/csv'}));Object.assign(document.createElement('a'),{href:u,download:'import-problems.csv'}).click()};$('#res').append(b)}}
 api('config').then(cfg=>{applyColors(cfg);if(cfg.mode)setMode(cfg.mode)}).catch(()=>{});
 const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',link:'Open the item\u2019s link (if it has one)',google:'Open Google search'};
-const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (cumulative / total)'};
+const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (cumulative / total)',active:'Active / inactive'};
 const safeUrl=u=>{try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
 async function runPress(it,s,c,reload,kind){const a=state[s]?.press||[],id=it.item_id,go=a.includes('link')&&!kind&&it.link?safeUrl(it.link.trim()):null;if(go)window.open(go,'_blank','noopener,noreferrer');
  const gu=!go&&!kind&&a.includes('google')?'https://www.google.com/search?q='+encodeURIComponent(`Is ${it.name} out yet?`):null;if(gu)window.open(gu,'_blank','noopener,noreferrer');
