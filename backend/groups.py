@@ -1,14 +1,14 @@
 """Franchises and Series (collections). They are not items and have no events."""
+from . import services as svc
 from .db import uid
 ID = {"franchise": "franchise_id", "series": "series_id"}
 from . import images
 
 def _decorate(c, kind, r):
-    items = [dict(x) for x in c.execute(f"SELECT started, latest, finished, active FROM item WHERE {ID[kind]}=?", (r[ID[kind]],))]
-    if items and all(i["finished"] for i in items): r["strip"] = "purple"
-    elif any(i["latest"] for i in items): r["strip"] = "green"
-    elif kind == "series" and any(not i["active"] for i in items): r["strip"] = "sand"
-    else: r["strip"] = None
+    items = [dict(x) for x in c.execute(f"SELECT started, latest, finished, active, potential FROM item WHERE {ID[kind]}=?", (r[ID[kind]],))]
+    settings = svc.strip_settings(c)
+    statuses = {svc.strip_status(item, settings) for item in items}
+    r["strip"] = next((status for status in svc.STRIP_STATUS_ORDER if status in statuses), None)
     s = [i["started"] for i in items if i["started"]]; l = [i["latest"] for i in items if i["latest"]]
     r["started"], r["latest"] = (min(s) if s else None), (max(l) if l else None)
     ci = images.cover_info(c, kind, r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
@@ -16,7 +16,7 @@ def _decorate(c, kind, r):
 
 def list_groups(c, kind, view=1, q="", page=1, per=15):
     w, a = ["name LIKE ?"], [f"%{q}%"]
-    if view == 1:  # in progress: would be in the green state, i.e. has at least one unfinished item
+    if view == 1:  # in progress: has at least one unfinished item
         w.append(f"EXISTS(SELECT 1 FROM item WHERE {ID[kind]}={kind}.{ID[kind]} AND finished IS NULL)")
     elif kind == "franchise" and view == 2: w.append("finalized=1")
     elif kind == "franchise" and view == 3: w.append("EXISTS(SELECT 1 FROM item WHERE franchise_id=franchise.franchise_id AND active=0 AND finished IS NULL)")

@@ -1,5 +1,5 @@
 """Application logic: events, card actions, finish/repeat/reopen, queries."""
-import re
+import calendar, datetime as dt, json, re
 from .db import FMT, now, uid, to_iso
 from . import images, ordering, seriesorder
 
@@ -66,17 +66,17 @@ def create_item(c, d):
     for k in ("latest", "started", "finished", "dated"):
         d[k] = to_iso(d.get(k))
     c.execute("""INSERT INTO item(item_id,name,type_id,subtype_id,franchise_id,series_id,latest,started,finished,
-      dated,link,increment,cumulative,total,active,consumable,measurable,created_at,last_modified_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+      dated,link,increment,cumulative,total,active,potential,consumable,measurable,created_at,last_modified_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
       (iid, d.get("name"), d.get("type_id"), d.get("subtype_id"), d.get("franchise_id"), d.get("series_id"),
        d["latest"], d["started"], d["finished"], d["dated"], d.get("link"), d.get("increment"),
-       d.get("cumulative"), d.get("total"), d.get("active", 1), d.get("consumable", 1),
+       d.get("cumulative"), d.get("total"), d.get("active", 1), d.get("potential", 0), d.get("consumable", 1),
        d.get("measurable", 1), t, t))
     if d.get("series_id"): seriesorder.place(c, iid, d["series_id"])
     return get_item(c, iid)
 
 EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","reminder","link",
-            "increment","cumulative","total","active","consumable","measurable"}
+            "increment","cumulative","total","active","potential","consumable","measurable"}
 DATES = {"latest","started","finished","reminder"}
 
 def update_item(c, item_id, d):
@@ -121,17 +121,49 @@ def reclose(c, item_id):
     return get_item(c, item_id)
 
 # ---- queries -------------------------------------------------------------
-def _two_weeks():
-    import datetime as dt
-    from .db import FMT
-    return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)).strftime(FMT)
+STRIP_STATUS_ORDER = ("potential", "future", "finished", "in_progress", "lapsed")
+DEFAULT_STRIP_SETTINGS = {"in_progress_weeks": 2, "lapsed_months": 3, "disabled": []}
 
-def strip_color(it):
-    if it["finished"]: return "purple"
-    if it["latest"] and it["latest"] >= _two_weeks(): return "green"
-    if it["latest"]: return "yellow"
-    if not it["active"]: return "sand"
-    return None
+def strip_settings(c, section=None):
+    settings = DEFAULT_STRIP_SETTINGS.copy()
+    for key in ("global", section):
+        if not key: continue
+        row = c.execute("SELECT value FROM configuration WHERE key=?", (f"strip_status:{key}",)).fetchone()
+        if row:
+            override = json.loads(row[0])
+            if not isinstance(override, dict): raise ValueError(f"Invalid strip status settings for {key}")
+            settings.update(override)
+    if any(type(settings.get(key)) is not int or settings[key] < 0
+           for key in ("in_progress_weeks", "lapsed_months")):
+        raise ValueError("Strip status date windows must be non-negative whole numbers")
+    if not isinstance(settings.get("disabled"), list) or not set(settings["disabled"]) <= set(STRIP_STATUS_ORDER):
+        raise ValueError("Invalid disabled strip statuses")
+    return settings
+
+def _item_date(value):
+    return dt.date.fromisoformat(value[:10]) if value else None
+
+def _months_before(day, months):
+    month = day.month - 1 - months
+    year = day.year + month // 12
+    month = month % 12 + 1
+    return day.replace(year=year, month=month, day=min(day.day, calendar.monthrange(year, month)[1]))
+
+def strip_status(it, settings=None, today=None):
+    settings = settings or DEFAULT_STRIP_SETTINGS
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    disabled = set(settings["disabled"])
+    latest, finished = _item_date(it.get("latest")), _item_date(it.get("finished"))
+    active = bool(it.get("active"))
+    potential = bool(it.get("potential"))
+    checks = (
+        ("potential", potential),
+        ("future", not active and latest is None and finished is None),
+        ("finished", finished is not None),
+        ("in_progress", latest is not None and today - dt.timedelta(weeks=settings["in_progress_weeks"]) <= latest <= today),
+        ("lapsed", latest is not None and (not active or _months_before(today, settings["lapsed_months"]) <= latest <= today)),
+    )
+    return next((status for status, matches in checks if matches and status not in disabled), None)
 
 WORDS = {"Season": "seasons", "Part": "parts", "Vol.": "volumes"}
 

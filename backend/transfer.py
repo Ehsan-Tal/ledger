@@ -5,8 +5,8 @@ from . import db, images, services as svc
 from .db import to_iso
 
 COLS = ["item_id", "name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-        "active", "consumable", "measurable", "increment", "cumulative", "total", "cover_url"]
-INTS, BOOLS = {"increment", "cumulative", "total"}, {"active", "consumable", "measurable"}
+        "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "cover_url"]
+INTS, BOOLS = {"increment", "cumulative", "total"}, {"active", "potential", "consumable", "measurable"}
 B = {"1": 1, "true": 1, "yes": 1, "0": 0, "false": 0, "no": 0}
 
 def export_types_csv(c):
@@ -81,20 +81,38 @@ def import_csv(c, text, progress=None, log=None):
             res["dropped"] += [{"line": line, "column": h, "value": row[h]} for h in unknown if row.get(h)]
         except Exception as e:
             c.execute("ROLLBACK TO r"); c.execute("RELEASE r")
-            msg = db.explain(e); res["failed"].append({"line": line, "error": msg, "row": row}); log and log(f"Line {line}: {msg}")
+            msg = db.explain(e); res["failed"].append({"line": line, "error": msg, "row": row}); log and log(f"Line {line}: {msg}", "err")
     log and log(f"Inserted {res['inserted']}, updated {res['updated']}, failed {len(res['failed'])}")
     return res
 
-def export_zip(progress=None):
+_ARCHIVE_TABLES = {
+    "items": "item", "series": "series", "franchises": "franchise", "images": "image",
+    "item_events": "item_events", "item_history": "item_history", "types": "type",
+    "subtypes": "subtype", "series_items": "series_item", "configuration": "configuration",
+}
+
+def _archive_counts(c):
+    tables = {row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return {
+        key: c.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] if table in tables else 0
+        for key, table in _ARCHIVE_TABLES.items()
+    }
+
+def export_zip(progress=None, on_summary=None):
     buf = io.BytesIO()
     with tempfile.TemporaryDirectory() as td:
         snap = Path(td) / "ledger.db"
         src, dst = db.connect(), sqlite3.connect(snap); src.backup(dst); dst.close(); src.close()
+        counts_db = sqlite3.connect(snap)
+        counts = _archive_counts(counts_db); counts_db.close()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(snap, "ledger.db")
             files = list(images.IMG_DIR.glob("*"))
             for k, p in enumerate(files):
                 z.write(p, f"images/{p.name}"); progress and progress(k + 1, len(files))
+            if on_summary:
+                counts["image_files"] = sum(p.is_file() for p in files)
+                on_summary(counts)
             z.writestr("manifest.json", json.dumps({"app": "ddledger", "exported_at": db.now()}))
     return buf.getvalue()
 
@@ -104,10 +122,15 @@ def import_zip(raw, progress=None):
     if "ledger.db" not in z.namelist(): raise ValueError("Not a DD Ledger export")
     with tempfile.TemporaryDirectory() as td:
         z.extract("ledger.db", td)
-        t = sqlite3.connect(Path(td) / "ledger.db"); ok = t.execute("PRAGMA integrity_check").fetchone()[0]; t.close()
+        t = sqlite3.connect(Path(td) / "ledger.db")
+        ok = t.execute("PRAGMA integrity_check").fetchone()[0]
+        counts = _archive_counts(t); t.close()
         if ok != "ok": raise ValueError("Corrupt database in zip")
         shutil.rmtree(images.IMG_DIR, ignore_errors=True); images.IMG_DIR.mkdir(parents=True)
         names = z.namelist()
+        counts["image_files"] = sum(
+            n.startswith("images/") and Path(n).name and "/" not in n[7:] for n in names
+        )
         for k, n in enumerate(names):  # flat names only: no path traversal
             if n.startswith("images/") and Path(n).name and "/" not in n[7:]:
                 (images.IMG_DIR / Path(n).name).write_bytes(z.read(n))
@@ -115,3 +138,4 @@ def import_zip(raw, progress=None):
         shutil.copy(Path(td) / "ledger.db", db.DB_PATH)
     db.init()  # runs any newer migrations on the imported data
     c = db.connect(); images.repair_thumbs(c); c.commit(); c.close()
+    return counts

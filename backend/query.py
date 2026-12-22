@@ -4,6 +4,7 @@ from .db import FMT
 from . import images, services as svc
 
 SECTIONS = {"reading", "daily", "doing", "watching", "listening", "tools", "all", "franchises", "series"}
+ITEM_SECTIONS = SECTIONS - {"franchises", "series"}
 ATOMS = {"touch", "event", "want", "confetti", "noaction", "google", "link"}
 ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress", "active"}  # card properties (the name is always shown)
 COLL_PROPS = {"cover", "started", "latest"}
@@ -22,13 +23,13 @@ UP_NEXT = """(CASE WHEN EXISTS (
             WHERE e.series_id = me.series_id AND (ei.active = 1 OR ei.finished IS NOT NULL)))
   ) THEN 1 ELSE 0 END)"""
 FIVE_VIEWS = {"reading", "doing", "watching"}  # the library sections that have a View 5
-TWO_VIEWS = {"tools"}  # ...and the one that only has two
+TWO_VIEWS = {"tools"}  # ...and the one that only has two by default
 
 FIELDS = {  # key: (sql expression, kind)
  "name": ("i.name", "text"), "link": ("i.link", "text"),
  "type": ("t.name", "select"), "subtype": ("s.name", "select"), "franchise": ("fr.name", "select"), "series": ("se.name", "select"),
  "latest": ("i.latest", "date"), "started": ("i.started", "date"), "finished": ("i.finished", "date"), "reminder": ("i.reminder", "date"), "created_at": ("i.created_at", "date"),
- "active": ("i.active", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
+ "active": ("i.active", "bool"), "potential": ("i.potential", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
  "repeat": ("i.repeat", "int"), "increment": ("i.increment", "int"), "cumulative": ("i.cumulative", "int"), "total": ("i.total", "int")}
 KIND_OPS = {"text": ["empty", "not_empty"], "int": ["empty", "not_empty"], "select": ["show", "hide", "empty", "not_empty"],
             "date": ["within", "older", "empty", "not_empty"], "bool": ["is_true", "is_false", "empty", "not_empty"]}
@@ -78,7 +79,8 @@ def default_view(section, n):
     press = PRESS.get(section, {}).get(n, [])
     if section in ("franchises", "series"): return {"sorts": [], "filter": G("and"), "per_page": 15, "press": press,
                                                     "card": {"strip": True, "props": ["cover", "started", "latest"]}}
-    if section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
+    if n == 6: f = C("potential", "is_true")
+    elif section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
     elif section == "tools": f = C("active", "is_true") if n == 1 else None  # View 1: active tools, View 2: all
     else: f = {1: G("or", C("active", "is_true"), C("finished", "within", {"n": 2, "unit": "weeks"})), 2: C("finished", "not_empty"),
@@ -101,7 +103,7 @@ def get_view(c, section, n):
 def put_view(c, section, n, body):
     if "card_size" in body:  # stored once per section, not per view
         v = body["card_size"]
-        if v not in (None, 100, 180, 240, 480, 720) or isinstance(v, bool): raise ValueError("Card size must be 100 180 240 480 720")
+        if v not in (None, 100, 180, 240, 360, 480, 720) or isinstance(v, bool): raise ValueError("Card size must be 100 180 240 360 480 720")
         if v is None: c.execute("DELETE FROM configuration WHERE key=?", (f"card_size:{section}",))
         else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"card_size:{section}", json.dumps(v)))
     spec = get_view(c, section, n); spec.pop("modified"); spec.pop("card_size", None)
@@ -125,9 +127,11 @@ def meta(c):
         "type": names("SELECT name FROM type ORDER BY name COLLATE NATSORT"), "subtype": names("SELECT DISTINCT name FROM subtype ORDER BY name COLLATE NATSORT"),
         "franchise": names("SELECT name FROM franchise ORDER BY name COLLATE NATSORT"), "series": names("SELECT name FROM series ORDER BY name COLLATE NATSORT")}}
 
-def list_items(c, section=None, view=1, q="", page=1, per_page=15):
+def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None):
     spec, p, where = get_view(c, section or "all", view), [], ["1=1"]
     if section: where.append("t.name=?"); p.append(section)
+    if subtype == "__unassigned__": where.append("i.subtype_id IS NULL")
+    elif subtype: where.append("i.subtype_id=?"); p.append(subtype)
     f = build_filter(spec["filter"], p)
     if f: where.append(f)
     if q: where.append("i.name LIKE ?"); p.append(f"%{q}%")
@@ -136,5 +140,6 @@ def list_items(c, section=None, view=1, q="", page=1, per_page=15):
     total = c.execute("SELECT COUNT(*) " + base, p).fetchone()[0]
     rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
                                        p + [per_page, (page - 1) * per_page])]
-    for r in rows: r["strip"] = svc.strip_color(r); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
+    settings = svc.strip_settings(c, section or "all")
+    for r in rows: r["strip"] = svc.strip_status(r, settings); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
     return {"items": rows, "total": total, "page": page, "per_page": per_page}

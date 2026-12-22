@@ -3,7 +3,8 @@ import io, json, sqlite3, zipfile
 from contextlib import contextmanager
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pathlib import Path
+from pydantic import BaseModel, Field
 from . import bulk, db, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
 
 @contextmanager
@@ -23,6 +24,17 @@ class Body(BaseModel):
 
 class Url(BaseModel):
     url: str
+
+class DuplicateImageChoice(BaseModel):
+    group_id: str
+    image_id: str
+    keep_image_id: str
+
+class ImageMaintenanceSelection(BaseModel):
+    orphaned_files: list[str] = Field(default_factory=list)
+    unreferenced_images: list[str] = Field(default_factory=list)
+    missing_images: list[str] = Field(default_factory=list)
+    duplicates: list[DuplicateImageChoice] = Field(default_factory=list)
 
 router = APIRouter(prefix="/api")
 
@@ -79,6 +91,28 @@ async def cover_upload(kind: str, iid: str, file: UploadFile = File(...)):
 def cover_rm(kind: str, iid: str):
     with tx() as c: images.set_cover(c, _k(kind), iid); return {"ok": True}
 
+@router.get("/images/maintenance")
+def image_maintenance_scan():
+    with tx() as c: return images.scan_maintenance(c)
+
+@router.post("/images/maintenance/delete")
+def image_maintenance_delete(b: ImageMaintenanceSelection):
+    with tx() as c:
+        keys = images.delete_maintenance_candidates(
+            c, {**b.model_dump(), "duplicates": [choice.model_dump() for choice in b.duplicates]}
+        )
+    errors = []
+    for key in keys:
+        if Path(key).name != key or key in ("", ".", ".."):
+            errors.append(f"Refused unsafe image path: {key}")
+            continue
+        path = images.IMG_DIR / key
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as e:
+            errors.append(f"Could not remove {key}: {e}")
+    return {"ok": not errors, "cleanup_errors": errors}
+
 @router.get("/export/types-csv")
 def etypes():
     with tx() as c: data = transfer.export_types_csv(c)
@@ -105,6 +139,7 @@ async def izip(file: UploadFile = File(...)):
     return {"ok": True}
 
 def _sn(section, n):
+    if section in query.ITEM_SECTIONS and n == 6: return
     if section not in query.SECTIONS or n not in ((1, 2) if section in query.TWO_VIEWS else (1, 2, 3, 4, 5) if section in query.FIVE_VIEWS else (1, 2, 3, 4)): raise HTTPException(404)
 
 @router.get("/query-meta")
@@ -193,9 +228,16 @@ async def start_job(kind: str, file: UploadFile | None = File(None), type_: str 
                 c.rollback(); raise
             finally:
                 c.close()
-    elif kind == "zip-export": fn = lambda prog, log: transfer.export_zip(prog)
+    elif kind == "zip-export":
+        def fn(prog, log):
+            counts = {}
+            raw = transfer.export_zip(prog, counts.update)
+            return jobs.JobOutput(result=counts, file=raw)
     elif kind == "zip-import" and raw is not None:
-        def fn(prog, log): transfer.import_zip(raw, prog); log("Imported. Reload the page.")
+        def fn(prog, log):
+            counts = transfer.import_zip(raw, prog)
+            log("Imported. Reload the page.")
+            return counts
     else: raise HTTPException(400, "Unknown job, or a file is missing")
     return jobs.view(jobs.submit(kind, fn))
 

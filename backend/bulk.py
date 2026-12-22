@@ -5,8 +5,8 @@ from .db import to_iso
 from .transfer import B, INTS
 
 KNOWN = ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-         "active", "consumable", "measurable", "increment", "cumulative", "total"]
-BOOLS = {"active", "consumable", "measurable"}
+         "active", "potential", "consumable", "measurable", "increment", "cumulative", "total"]
+BOOLS = {"active", "potential", "consumable", "measurable"}
 SERIES_WORD = {"video games": "Games"}  # "Title: The Games"
 
 def _val(row, k): return (row.get(k) or "").strip() or None
@@ -73,7 +73,7 @@ def _insert(c, row, default_type, line):
     return svc.create_item(c, d), notes, made  # created_at / last_modified_at = now
 
 def bulk_insert(c, text, default_type, progress=None, log=None):
-    log = log or (lambda m: None); progress = progress or (lambda a, b: None)
+    log = log or (lambda m, level=None: None); progress = progress or (lambda a, b: None)
     precheck(c, text, default_type)
     rd = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
     rd.fieldnames = [(h or "").strip().lower() for h in rd.fieldnames]
@@ -91,7 +91,7 @@ def bulk_insert(c, text, default_type, progress=None, log=None):
             c.execute("RELEASE r")
         except Exception as e:
             c.execute("ROLLBACK TO r"); c.execute("RELEASE r")
-            msg = db.explain(e); res["failed"].append({"line": line, "error": msg, "row": row}); log(f"Line {line}: {msg}")
+            msg = db.explain(e); res["failed"].append({"line": line, "error": msg, "row": row}); log(f"Line {line}: {msg}", "err")
             continue
         for n in notes: log(n)
         if item is None:

@@ -158,6 +158,19 @@ def _tools_type(c):
 
 MIGRATIONS.append(_tools_type)
 
+def _tooling_subtypes(c):
+    row = c.execute("SELECT type_id FROM type WHERE name='tools'").fetchone()
+    if not row: return
+    c.executemany("INSERT OR IGNORE INTO subtype VALUES(?,?,?,?,?)",
+                  [(uid(), row[0], name, None, None) for name in ("Terminal", "Visual Studio Code")])
+
+MIGRATIONS.append(_tooling_subtypes)
+
+def _potential_items(c):
+    c.execute("ALTER TABLE item ADD COLUMN potential INTEGER NOT NULL DEFAULT 0 CHECK(potential IN (0,1))")
+
+MIGRATIONS.append(_potential_items)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s
@@ -178,7 +191,7 @@ SUBTYPES = {  # name: (unit, subunit)
    "Plays": ("Play", "Act"), "Documentaries": (None, None),
    "Paintings and similar visual stills": (None, None)},
  "listening": {"Albums": (None, None), "Podcasts": ("Season", "Episode")},
- "tools": {n: (None, None) for n in ("Desktop", "Browser", "Phone", "Identity", "Accounts")},
+ "tools": {n: (None, None) for n in ("Desktop", "Browser", "Phone", "Identity", "Accounts", "Terminal", "Visual Studio Code")},
 }
 
 def init():

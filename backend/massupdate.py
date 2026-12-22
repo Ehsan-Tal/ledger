@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 from . import db, groups, images, services as svc, transfer
 
 PROPS = {"item": ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-                  "active", "consumable", "measurable", "increment", "cumulative", "total"],
+                  "active", "potential", "consumable", "measurable", "increment", "cumulative", "total"],
          "franchise": ["name", "finalized"], "series": ["name", "franchise"]}
 ID = {"item": "item_id", "franchise": "franchise_id", "series": "series_id"}
 KIND = {v: k for k, v in ID.items()}
@@ -50,9 +50,10 @@ def _group_props(c, kind, row):
         d["finalized"] = transfer.B.get(v, 0)
     if kind == "series" and row.get("franchise") is not None:
         v = row["franchise"].strip()
-        r = v and c.execute("SELECT franchise_id FROM franchise WHERE name=? COLLATE NOCASE", (v,)).fetchone()
-        if not r: raise ValueError(f"Unknown franchise '{v}'" if v else "A series needs a franchise")
-        d["franchise_id"] = r[0]
+        if v:
+            r = c.execute("SELECT franchise_id FROM franchise WHERE name=? COLLATE NOCASE", (v,)).fetchone()
+            if not r: raise ValueError(f"Unknown franchise '{v}'")
+            d["franchise_id"] = r[0]
     return d
 
 def _cover(c, kind, gid, key, url, imgs):
@@ -91,6 +92,10 @@ def run(c, text, imgs, progress=None, log=None):
             else:
                 d = _group_props(c, kind, {k: row[k] for k in PROPS[kind] if k in row})
                 if d: groups.update_group(c, kind, gid, d)
+                if kind == "series" and "franchise_id" in d:
+                    item_ids = [r[0] for r in c.execute("SELECT item_id FROM item WHERE series_id=?", (gid,))]
+                    for item_id in item_ids:
+                        svc.update_item(c, item_id, {"franchise_id": d["franchise_id"]})
             c.execute("RELEASE r"); res["updated"] += 1
         except Exception as e:
             c.execute("ROLLBACK TO r"); c.execute("RELEASE r")

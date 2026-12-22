@@ -42,12 +42,14 @@ app.mount('/fonts', StaticFiles(directory=FONT_DIR), name='fonts')
 def types():
     with tx() as c:
         return {"types": [dict(r) for r in c.execute("SELECT * FROM type")],
-                "subtypes": [dict(r) for r in c.execute("SELECT * FROM subtype ORDER BY name COLLATE NATSORT")]}
+                "subtypes": [dict(r) for r in c.execute("SELECT * FROM subtype ORDER BY name COLLATE NATSORT")],
+                "unassigned_tools": c.execute("""SELECT COUNT(*) FROM item i JOIN type t ON t.type_id=i.type_id
+                    WHERE t.name='tools' AND i.subtype_id IS NULL""").fetchone()[0]}
 
 @app.get("/api/items")
-def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15):
+def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15, subtype: str | None = None):
     if per_page not in (6, 15, 30, 60, 90): raise HTTPException(400, "per_page must be 6/15/30/60/90")
-    with tx() as c: return query.list_items(c, type, view, q, page, per_page)
+    with tx() as c: return query.list_items(c, type, view, q, page, per_page, subtype)
 
 @app.post("/api/items")
 def create(b: Body):
