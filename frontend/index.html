@@ -521,6 +521,17 @@ dialog .grp>select{width:auto}
 button{border-width:2px}
 .card{display:flex;flex-direction:column}
 .card a.card-link{border-width:2px;flex:1 1 auto;min-height:44px;align-self:stretch}
+.wheel-full{display:inline}.wheel-icon{display:none}
+.wheel-dialog{max-width:640px;width:92%;max-height:calc(100dvh - 24px);overflow:auto;padding:12px}
+.wheel-dialog h3{margin:4px 0 8px;overflow-wrap:anywhere}
+.wheel-stage{position:relative;width:min(100%,520px);aspect-ratio:1;margin:8px auto}
+.wheel-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:manipulation}
+.wheel-pointer{position:absolute;z-index:1;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--accent);filter:drop-shadow(0 1px 2px #0008)}
+.wheel-result{min-height:1.6em;margin:8px 0;overflow-wrap:anywhere;font-weight:700}
+.wheel-image-warning{margin:4px 0;color:var(--accent);font-size:.9em;overflow-wrap:anywhere}
+.wheel-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.wheel-actions button{min-height:42px}
+@media(max-width:480px){.wheel-full{display:none}.wheel-icon{display:inline}.tb .ws{min-width:40px;padding:4px 7px}}
 </style></head><body>
 <header id="ribbon"><nav id="tabs"></nav><div id="theme"><div class=ic><span title="Morning">⛅</span><span title="Night">🌙</span></div><input type=range min=0 max=1 step=1 aria-label="Theme"></div></header><main id="main"></main>
 <div id="toasts"></div><dialog id="dlg"></dialog>
@@ -1959,13 +1970,14 @@ async function buildSection(el,s,st){
  const requestId=st.requestId=(st.requestId||0)+1;
  const bar=el.querySelector('.bar'),grid=el.querySelector('.grid'),pg=el.querySelector('.pg');
  const kind=sectionType(s),subtype=sectionSubtype(s);
- bar.innerHTML=`<button type=button class=mag aria-label="Search">🔍</button><input type=search aria-label="Search" placeholder="Search" value="${esc(st.q)}"><select>${(COLL[s]?[1,2,3,4]:kind==='tools'?[1,2,6]:['reading','doing','watching'].includes(kind)?[1,2,3,4,5,6]:[1,2,3,4,6]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button class=nw aria-label="New"><span>+</span><span class=tx> New</span></button><button class=mc aria-label="Machinery"><span>⚙</span><span class=tx> Machinery</span></button>`;
- const [mag,q,vw,nw,vb]=bar.children;bar.classList.toggle('open',!!st.q);
+ bar.innerHTML=`<button type=button class=mag aria-label="Search">🔍</button><input type=search aria-label="Search" placeholder="Search" value="${esc(st.q)}"><select>${(COLL[s]?[1,2,3,4]:kind==='tools'?[1,2,6]:['reading','doing','watching'].includes(kind)?[1,2,3,4,5,6]:[1,2,3,4,6]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button class=nw aria-label="New"><span>+</span><span class=tx> New</span></button>${['reading','doing','watching','listening'].includes(s)?'<button type=button class=ws aria-label="Spin the wheel!"><span class=wheel-full>🎡 Spin the wheel!</span><span class=wheel-icon aria-hidden=true>🎡</span></button>':''}<button class=mc aria-label="Machinery"><span>⚙</span><span class=tx> Machinery</span></button>`;
+ const [mag,q,vw,nw]=bar.children;const ws=bar.querySelector('.ws'),vb=bar.querySelector('.mc');bar.classList.toggle('open',!!st.q);
  mag.onclick=()=>{bar.classList.add('open');q.focus()};q.onblur=()=>{if(!q.value&&!st.q)bar.classList.remove('open')};
  vb.onclick=()=>viewEdit(s,st.view,()=>subtype?renderMain():buildSection(el,s,st));
  q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};
  vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
  nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,kind,()=>buildSection(el,s,st),subtype);
+ if(ws)ws.onclick=()=>openWheel(s,()=>buildSection(el,s,st));
  try{
   const sp=await loadSectionView(s,st);if(requestId!==st.requestId)return;
   if(sp){st.per=sp.per_page;st.press=sp.press;st.card=sp.card;ensureProfiles(s,st.card);st.size=Object.values(CARD_SIZES).includes(sp.card_size)?sp.card_size:null;st.pv=st.view}
@@ -1975,6 +1987,142 @@ async function buildSection(el,s,st){
   grid.innerHTML='';r.items.forEach(it=>grid.append(card(it,s,()=>buildSection(el,s,st))));
   renderSectionPagination(pg,st,r,()=>buildSection(el,s,st),s);
  }catch(x){if(requestId===st.requestId){grid.innerHTML=`<p class="error">${esc(x.message)}</p>`;pg.innerHTML='';}}
+}
+const WHEEL_COLORS=['#f4a261','#90be6d','#f9c74f','#a8dadc','#f28482','#cdb4db','#bde0fe','#e9c46a','#b7e4c7','#ffc8dd'];
+const wheelMod=(v,n)=>((v%n)+n)%n;
+function randomWheelIndex(length){
+ if(length<2)return 0;
+ if(crypto?.getRandomValues){
+  const range=0x100000000,limit=Math.floor(range/length)*length,word=new Uint32Array(1);
+  do{crypto.getRandomValues(word)}while(word[0]>=limit);
+  return word[0]%length;
+ }
+ return Math.floor(Math.random()*length);
+}
+async function fetchWheelPool(section){
+ const type=sectionType(section),perPage=90,first=await api(`items?type=${encodeURIComponent(type)}&view=6&page=1&per_page=${perPage}`);
+ const items=first.items.slice();
+ for(let page=2;items.length<first.total;page++){
+  const result=await api(`items?type=${encodeURIComponent(type)}&view=6&page=${page}&per_page=${perPage}`);
+  if(!result.items.length)break;
+  items.push(...result.items);
+ }
+ return items;
+}
+function wheelLines(ctx,text,maxWidth,maxLines){
+ const words=String(text||'(unnamed)').trim().split(/\s+/),lines=[];
+ let line='',truncated=false;
+ const fit=value=>ctx.measureText(value).width<=maxWidth;
+ for(let index=0;index<words.length;index++){
+  const word=words[index];
+  const next=line?`${line} ${word}`:word;
+  if(fit(next)){line=next;continue}
+  if(line)lines.push(line);
+  line=word;
+  if(!fit(line)){
+   while(line.length>1&&!fit(line+'…'))line=line.slice(0,-1);
+   line+=line.length<word.length?'…':'';
+  }
+  if(lines.length>=maxLines-1&&index<words.length-1){truncated=true;break}
+ }
+ if(line&&lines.length<maxLines)lines.push(line);
+ if(truncated&&lines.length){
+  let last=lines[maxLines-1];
+  while(last.length>1&&!fit(last.replace(/…$/,'')+'…'))last=last.replace(/…$/,'').slice(0,-1);
+  lines[maxLines-1]=last.replace(/…$/,'')+'…';
+ }
+ return lines;
+}
+function loadWheelCovers(items,onLoad,onFailure){
+ const covers=new Map();
+ for(const item of items){
+  if(!item.cover&&!item.cover_full)continue;
+  const image=new Image();covers.set(item.item_id,image);
+  image.onload=onLoad;image.onerror=()=>{covers.delete(item.item_id);onFailure(item)};
+  image.src='/images/'+encodeURIComponent(item.cover||item.cover_full);
+ }
+ return covers;
+}
+function drawWheel(canvas,items,rotation,covers){
+ const box=canvas.getBoundingClientRect(),size=Math.max(1,Math.floor(Math.min(box.width,box.height))),dpr=Math.max(1,window.devicePixelRatio||1);
+ if(!size)return;
+ canvas.width=Math.round(size*dpr);canvas.height=Math.round(size*dpr);
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);
+ const cx=size/2,cy=size/2,radius=size*.47,step=Math.PI*2/items.length;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);
+ items.forEach((item,index)=>{
+  const start=index*step,end=start+step;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();
+  ctx.fillStyle=WHEEL_COLORS[index%WHEEL_COLORS.length];ctx.fill();
+  const cover=covers.get(item.item_id);
+  if(cover?.complete&&cover.naturalWidth){
+   ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();ctx.clip();
+   const scale=Math.max(radius*2/cover.naturalWidth,radius*2/cover.naturalHeight),width=cover.naturalWidth*scale,height=cover.naturalHeight*scale;
+   ctx.drawImage(cover,-width/2,-height/2,width,height);ctx.restore();
+  }
+  ctx.lineWidth=Math.max(1,size*.004);ctx.strokeStyle='rgba(20,25,30,.8)';ctx.stroke();
+  const mid=(start+end)/2,labelRadius=radius*.69,maxWidth=Math.max(0,2*labelRadius*Math.sin(step/2)*.82);
+  if(maxWidth<18)return;
+  const textAngle=mid+Math.PI/2;
+  ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();ctx.clip();ctx.rotate(textAngle);ctx.translate(0,-labelRadius);
+  const fontSize=Math.max(7,Math.min(13,size*.032,step*labelRadius*.55));
+  ctx.font=`600 ${fontSize}px system-ui,sans-serif`;ctx.fillStyle='#111';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=Math.max(2,fontSize*.28);ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
+  const lines=wheelLines(ctx,item.name,maxWidth,2),lineHeight=fontSize*1.12;
+  lines.forEach((line,lineIndex)=>{const y=(lineIndex-(lines.length-1)/2)*lineHeight;ctx.strokeText(line,0,y,maxWidth);ctx.fillText(line,0,y,maxWidth)});
+  ctx.restore();
+ });
+ ctx.restore();
+}
+async function openWheel(section,reload){
+ const dialog=$('#dlg'),requestId=Symbol('wheel-request');
+ dialog._wheelRequest=requestId;
+ let items=[],covers=new Map(),rotation=dialog._wheelRotations?.[section]||0,spinning=false,winner=null,observer;
+ dialog.className='wheel-dialog';
+ dialog.innerHTML=`<form method=dialog><h3>🎡 Spin the wheel — ${esc(section[0].toUpperCase()+section.slice(1))}</h3><p id=wheel-status role=status aria-live=polite>Loading Potential items…</p><div class=wheel-stage><span class=wheel-pointer aria-hidden=true></span><canvas id=wheel-canvas role=img aria-label="Wheel of Potential items"></canvas></div><p id=wheel-image-warning class=wheel-image-warning hidden></p><p id=wheel-result class=wheel-result aria-live=polite></p><div class=wheel-actions><button type=button id=wheel-spin disabled>Spin</button><button type=button id=wheel-open hidden>Open item</button><button type=button id=wheel-close>Close</button></div></form>`;
+ dialog.showModal();
+ const canvas=$('#wheel-canvas'),status=$('#wheel-status'),result=$('#wheel-result'),imageWarning=$('#wheel-image-warning'),spinButton=$('#wheel-spin'),openButton=$('#wheel-open'),closeButton=$('#wheel-close');
+ const redraw=()=>drawWheel(canvas,items,rotation,covers);
+ observer=new ResizeObserver(redraw);observer.observe(canvas.parentElement);
+ const resizeHandler=()=>redraw(),backdropHandler=e=>{if(e.target===dialog&&!spinning)dialog.close()};
+ const closeHandler=()=>{observer.disconnect();window.removeEventListener('resize',resizeHandler);dialog.removeEventListener('click',backdropHandler);dialog.removeEventListener('cancel',cancelHandler);if(dialog._wheelRequest===requestId)dialog.className=''};
+ const cancelHandler=e=>{if(spinning)e.preventDefault()};
+ window.addEventListener('resize',resizeHandler);dialog.addEventListener('click',backdropHandler);dialog.addEventListener('close',closeHandler,{once:true});dialog.addEventListener('cancel',cancelHandler);
+ closeButton.onclick=()=>{if(!spinning)dialog.close()};
+ spinButton.onclick=()=>{
+  if(spinning||!items.length)return;
+  const selectedIndex=randomWheelIndex(items.length),step=Math.PI*2/items.length;
+  winner=items[selectedIndex];spinning=true;spinButton.disabled=true;openButton.hidden=true;closeButton.disabled=true;
+  status.textContent='Spinning…';result.textContent='';
+  const target=rotation+5*Math.PI*2+wheelMod(-Math.PI/2-(selectedIndex+.5)*step-rotation,Math.PI*2);
+  const started=performance.now(),duration=6200,initial=rotation;
+  const animate=now=>{
+   const progress=Math.min(1,(now-started)/duration),eased=1-Math.pow(1-progress,5);
+   rotation=initial+(target-initial)*eased;redraw();
+   if(progress<1){requestAnimationFrame(animate);return}
+   rotation=wheelMod(target,Math.PI*2);dialog._wheelRotations={...(dialog._wheelRotations||{}),[section]:rotation};
+   redraw();spinning=false;spinButton.disabled=false;closeButton.disabled=false;
+   status.textContent='The wheel has stopped.';result.textContent=`Winner: ${winner.name||'(unnamed)'}`;openButton.hidden=false;
+  };
+  requestAnimationFrame(animate);
+ };
+ openButton.onclick=()=>{if(!winner||spinning)return;dialog.close();edit(winner.item_id,section,reload)};
+ try{
+  items=await fetchWheelPool(section);
+  if(dialog._wheelRequest!==requestId||!dialog.open)return;
+  let failedCovers=0;
+  covers=loadWheelCovers(items,()=>{
+   if(dialog._wheelRequest===requestId&&dialog.open)redraw();
+  },()=>{
+   if(dialog._wheelRequest!==requestId||!dialog.open)return;
+   failedCovers++;imageWarning.hidden=false;
+   imageWarning.textContent=`${failedCovers} cover ${failedCovers===1?'image could not':'images could not'} be loaded; using the segment color instead.`;
+   redraw();
+  });
+  redraw();spinButton.disabled=items.length===0;
+  status.textContent=items.length?`${items.length} Potential ${items.length===1?'item':'items'}${items.length===1?' — this is the only item on the wheel.':''}`:'No Potential items in View 6.';
+ }catch(error){
+  if(dialog._wheelRequest===requestId){status.textContent=`Could not load the wheel: ${error.message}`;toast(error.message)}
+ }
 }
 const STRIP_STATUS_STYLES={
  potential:{label:'Potential',defaultColor:'#89CFF0',legacyKey:null},
