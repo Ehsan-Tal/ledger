@@ -1,10 +1,10 @@
 """Mass update of items / franchises / series: export a CSV for chosen properties (optionally with cover columns), then re-import it."""
-import csv, io
+import csv, io, json
 from urllib.parse import urlparse
-from . import db, groups, images, services as svc, transfer
+from . import artists, db, groups, images, services as svc, transfer
 
 PROPS = {"item": ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-                  "active", "potential", "consumable", "measurable", "increment", "cumulative", "total"],
+                  "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists"],
          "franchise": ["name", "finalized"], "series": ["name", "franchise"]}
 ID = {"item": "item_id", "franchise": "franchise_id", "series": "series_id"}
 KIND = {v: k for k, v in ID.items()}
@@ -24,7 +24,14 @@ def export_update(c, kind, props, covers):
     for r in c.execute(QUERY[kind]).fetchall():
         r = dict(r)
         if covers == "missing" and images.cover_info(c, kind, r)["cover"]: continue  # shown cover (own or inherited) counts as "has a cover"
-        w.writerow([r[ID[kind]]] + ["" if r[p] is None else r[p] for p in props] + (["", ""] if cv else []))
+        values = []
+        for prop in props:
+            if kind == "item" and prop == "artists":
+                value = json.dumps(artists.item_artist_data(c, r["item_id"])["direct_artist_names"], ensure_ascii=False)
+            else:
+                value = r[prop]
+            values.append("" if value is None else value)
+        w.writerow([r[ID[kind]]] + values + (["", ""] if cv else []))
     return out.getvalue()
 
 def precheck(text, imgs):
@@ -87,7 +94,10 @@ def run(c, text, imgs, progress=None, log=None):
             ex = svc.get_item(c, gid) if kind == "item" else groups.get_group(c, kind, gid)
             if not ex: raise ValueError(f"Unknown {idcol} '{gid}'")
             if kind == "item":
-                d = transfer._clean(c, {k: row[k] for k in PROPS["item"] if k in row}, ex)
+                item_row = {k: row[k] for k in PROPS["item"] if k in row}
+                if not (item_row.get("artists") or "").strip():
+                    item_row.pop("artists", None)
+                d = transfer._clean(c, item_row, ex, create_missing_artists=True)
                 if d: svc.update_item(c, gid, d)
             else:
                 d = _group_props(c, kind, {k: row[k] for k in PROPS[kind] if k in row})

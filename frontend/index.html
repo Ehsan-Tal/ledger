@@ -442,7 +442,7 @@ nav b{font-weight:800;color:var(--accent)}nav.short span{display:none}nav.short 
 .bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.bar.pg{align-items:center;text-align:center}input,select{background:var(--card);color:inherit;border:1px solid #8884;border-radius:6px;padding:4px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .card{min-width:min(var(--cmw,120px),100%);max-width:min(var(--cxw,500px),100%);min-height:var(--cmh,80px);max-height:var(--cxh,500px);background:var(--card);border-radius:8px;padding:8px 8px 8px 14px;position:relative;cursor:pointer;overflow:hidden;user-select:none;display:flex;flex-direction:column}
-.card small.lk{text-align:left}.card .progress{display:block;width:100%;height:9px;margin:7px 0 2px;accent-color:var(--accent)}.card a.card-link{display:flex;align-items:center;flex:1 1 auto;align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:7px 10px;border:2px solid #8885;border-radius:7px;background:var(--bg);color:inherit;text-align:left;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1;box-shadow:0 2px 5px rgba(0,0,0,.18)}.card:has(> img) a.card-link{flex:0 0 auto}.card>.t,.card>small,.card>.dr,.card>.progress{flex:0 0 auto}.card a.card-link .card-link-text{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card a.compact-card-link{font-size:10px;line-height:1.2;flex:0 0 auto;align-self:flex-start;width:auto;height:auto;min-height:0;padding:2px 5px;}[data-theme=morning] .card a.card-link{box-shadow:0 2px 6px rgba(74,59,42,.24),0 0 5px rgba(214,185,140,.35)}[data-theme=dark] .card a.card-link{box-shadow:0 0 10px rgba(190,220,255,.2),inset 0 0 5px rgba(190,220,255,.08)}.edit-title{margin:4px 0 12px;text-align:center}.pane>h4{margin:0 0 8px}.pane .progress{width:100%}
+.card small.lk{text-align:left}.card .progress{display:block;width:100%;height:9px;margin:7px 0 2px;accent-color:var(--accent)}.card a.card-link{display:flex;align-items:center;flex:1 1 auto;align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:7px 10px;border:2px solid #8885;border-radius:7px;background:var(--bg);color:inherit;text-align:left;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1;box-shadow:0 2px 5px rgba(0,0,0,.18)}.card:has(> img) a.card-link{flex:0 0 auto}.card>.t,.card>small,.card>.dr,.card>.progress{flex:0 0 auto}.card a.card-link .card-link-text{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card a.compact-card-link{font-size:10px;line-height:1.2;flex:0 0 auto;align-self:flex-start;width:auto;height:auto;min-height:0;padding:2px 5px;}[data-theme=morning] .edit-title{margin:4px 0 12px;text-align:center}.pane>h4{margin:0 0 8px}.pane .progress{width:100%}
 .card .t,.card small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dr{display:flex;justify-content:space-between;gap:8px}.dr small{max-width:none;min-width:0}.dr small:first-child{text-align:left}.dr small:last-child{text-align:right;font-style:italic}
 .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--s,transparent)}
@@ -467,10 +467,20 @@ dialog:has(.pane)::backdrop{background:#000a}
 #jobs .job-log-message{white-space:pre-wrap;overflow-wrap:anywhere}
 .act:disabled{opacity:.45;cursor:default}.pane [hidden]{display:none!important}
 .pane .cover{display:block;width:300px;height:300px;max-width:100%;object-fit:contain;margin:0 auto 8px}
+.pane .body{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:10px;align-items:center;text-align:left}.pane .body:not(:has(.cover-preview)){grid-template-columns:minmax(0,1fr)}
+.pane .cover-preview{min-width:0}.pane .body .cover{width:100%;height:300px;max-width:300px;max-height:300px;object-fit:contain;margin:0}
+.pane .cover-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;text-align:left}.pane .cover-controls>input,.pane .cover-controls>button,.pane .cover-controls>a,.pane .cover-file-picker{width:100%;min-width:0;margin:0}
+.pane .cover-controls>button,.pane .cover-controls>a,.pane .cover-file-picker{display:block;white-space:nowrap;overflow:hidden;text-align:center}
+.pane .cover-file-picker{position:relative;padding:4px;border:1px solid #8884;border-radius:6px;background:var(--card);color:inherit;cursor:pointer}.pane .cover-file-picker span{display:block;overflow:hidden;text-overflow:clip}.pane .cover-file-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pane .cover-file-picker:focus-within{outline:2px solid var(--accent)}
+@media(max-width:480px){.pane .body:has(.cover-preview){grid-template-columns:minmax(0,1fr)}.pane .cover-preview{justify-self:center;width:min(100%,300px)}}
 .pane .r2,.pane .r3,.pane .pr,.pane .note{display:grid;gap:8px;margin:8px 0;text-align:left;align-items:center}
 .pane .r2{grid-template-columns:minmax(0,4fr) minmax(0,1fr)}.pane .r3{grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr)}
 .pane .r2 input,.pane .r3 input{min-width:0;width:100%}.pane .r3 a{text-align:center}.pane .original-tag{display:inline-block;padding:3px 5px;border:1px solid #8886;border-radius:6px;font-size:.8em;text-decoration:none}
-.pane .pr{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.pane .type-subtype{grid-template-columns:minmax(0,1fr) minmax(0,4fr)}.pane .c64{grid-template-columns:minmax(0,4fr) minmax(0,1fr)}.pane .c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pane .pr{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.pane .type-subtype{grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,3fr)}.pane .c64{grid-template-columns:minmax(0,4fr) minmax(0,1fr)}.pane .c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.artist-chips{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}.artist-chip{border:1px solid #8888;border-radius:999px;padding:2px 8px;cursor:pointer;background:var(--card);color:inherit}
+.artist-chips:empty{display:none}
+.artist-pending-chip{display:inline-flex;align-items:center;gap:5px;border:1px dashed #8888;border-radius:999px;padding:2px 5px 2px 8px}.artist-pending-chip button{padding:0 4px;line-height:1}
+.artist-cover-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.artist-cover-grid img{width:100px;height:130px;object-fit:contain;background:var(--card);border-radius:5px}
 .pane .toggle-list{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.pane .toggle-list button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}.pane .pr label{margin:0;min-width:0}.pane .pr label>span,.pane .combo>span{display:block;font-size:.75em}
 .combo{min-width:0;text-align:left}.pane input:disabled,.ts-wrapper.disabled{opacity:.5}
 .pane .fl{min-width:0}.pane .fl>span{display:block;font-size:.75em}.pane .flatpickr-wrapper{display:block}
@@ -507,10 +517,10 @@ dialog .ts-control>input{width:auto}dialog .flatpickr-calendar select{width:auto
   #nav-pane .nav>button[data-go=series]{flex:1 1 auto}
 }
 
-.grp{border:1px solid #8888;border-radius:8px;padding:6px;margin:6px 0;text-align:left}
+.grp{padding:6px;margin:6px 0;text-align:left}
 .cond{display:flex;gap:4px;align-items:center;margin:4px 0}
 dialog .cond select,dialog .cond input{flex:1 1 0;width:auto;min-width:0}
-.cond .v{display:flex;flex:2 1 0;gap:4px;min-width:0}.cond .v:empty{display:none}.cond button{flex:none}
+.cond .v{display:flex;flex:2 1 0;gap:4px;min-width:0}.cond .v:empty{display:none}.cond .v>.ts-wrapper{flex:1 1 auto;width:100%;min-width:0}.cond button{flex:none}
 dialog .grp>select{width:auto}
 #ord .drag{cursor:grab;touch-action:none;padding:4px 8px;display:inline-block}
 .pane .tg{display:block;text-align:center;border:1px solid #8886;border-radius:999px;padding:6px 2px;cursor:pointer;font-size:.85em}
@@ -520,7 +530,7 @@ dialog .grp>select{width:auto}
 /* Consistent thicker button outlines and stretchable gallery link buttons. */
 button{border-width:2px}
 .card{display:flex;flex-direction:column}
-.card a.card-link{border-width:2px;flex:1 1 auto;min-height:44px;align-self:stretch}
+.card a.card-link{margin-top: 0.5rem; flex:1 1 auto;min-height:2rem;align-self:stretch}
 .wheel-full{display:inline}.wheel-icon{display:none}
 .wheel-dialog{max-width:640px;width:92%;max-height:calc(100dvh - 24px);overflow:auto;padding:12px}
 .wheel-dialog h3{margin:4px 0 8px;overflow-wrap:anywhere}
@@ -531,6 +541,39 @@ button{border-width:2px}
 .wheel-image-warning{margin:4px 0;color:var(--accent);font-size:.9em;overflow-wrap:anywhere}
 .wheel-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .wheel-actions button{min-height:42px}
+.wheel-filter-panel{border-top:1px solid #8886;margin:12px 0 4px;padding-top:10px}
+.wheel-filter-header,.wheel-filter-tools,.wheel-filter-row{display:flex;align-items:center;gap:6px}
+.wheel-filter-header{flex-wrap:wrap;justify-content:space-between}
+.wheel-filter-header h4{margin:0}
+.wheel-filter-header>label{display:flex;align-items:center;gap:5px;margin:0}
+.wheel-filter-header>label span{white-space:nowrap}
+.wheel-filter-tools{flex-wrap:wrap}
+.wheel-filter-note{margin:4px 0;opacity:.8;font-size:.9em}
+.wheel-filter-group{border:1px solid #8886;border-radius:8px;margin:6px 0;padding:6px;text-align:left}
+.wheel-filter-group:not(.wheel-filter-root){margin-left:12px;background:color-mix(in srgb,var(--card) 45%,transparent)}
+.wheel-filter-group-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.wheel-filter-group-header label{display:flex;align-items:center;gap:5px;margin:0}
+.wheel-filter-group-header label span{white-space:nowrap}
+.wheel-filter-group-header select{width:auto}
+.wheel-filter-children{min-width:0}
+.wheel-filter-row{flex-wrap:wrap;padding:6px;border:1px solid #8886;border-radius:8px;margin:6px 0}
+.wheel-filter-row label{display:flex;align-items:center;gap:4px;flex:1 1 140px;min-width:0}
+.wheel-filter-row label span{flex:none}
+dialog .wheel-filter-row select{width:100%;min-width:0}
+.wheel-filter-row button{min-height:36px}
+.ts-wrapper.multi .ts-control>.item{background:var(--card);color:var(--fg);border:1px solid #8886;border-radius:6px}
+.ts-wrapper.multi .ts-control>.item.active{background:color-mix(in srgb,var(--accent) 18%,var(--card));border-color:var(--accent)}
+.ts-wrapper.multi .ts-control>.item.artist-color-chip{background:var(--artist-chip-bg);color:var(--artist-chip-fg);border-color:color-mix(in srgb,var(--artist-chip-bg),var(--artist-chip-fg) 45%)}
+.ts-wrapper.multi .ts-control>.item.artist-color-chip.active{border-color:var(--accent)}
+.ts-wrapper.plugin-remove_button:not(.rtl) .item .remove{border-left-color:#8886;border-radius:0 5px 5px 0}
+.ts-wrapper.plugin-remove_button .item .remove:hover{background:var(--accent);color:var(--bg)}
+.artist-color-picker{display:flex;align-items:center;gap:12px;margin:8px 0}
+.artist-color-picker label{display:flex;align-items:center;gap:6px;margin:0}
+.artist-color-picker input[type=color]{width:3rem;height:2rem;padding:2px}
+.artist-role-list{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.artist-role{display:inline-block;border:1px solid #8888;border-radius:999px;padding:2px 7px;font-size:.8em}
+.artist-backlinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px}
+.artist-backlinks a{display:block;padding:3px 6px;border:1px solid #8884;border-radius:5px}
 @media(max-width:480px){.wheel-full{display:none}.wheel-icon{display:inline}.tb .ws{min-width:40px;padding:4px 7px}}
 </style></head><body>
 <header id="ribbon"><nav id="tabs"></nav><div id="theme"><div class=ic><span title="Morning">⛅</span><span title="Night">🌙</span></div><input type=range min=0 max=1 step=1 aria-label="Theme"></div></header><main id="main"></main>
@@ -1897,6 +1940,25 @@ async function api(u,m='GET',b){
  if(!r.ok)throw new Error(data?.detail||data?.message||r.statusText||`HTTP ${r.status}`);
  return data;
 }
+let artistCache=null;
+async function allArtists(){
+ if(artistCache)return artistCache;
+ const first=await api('artists?q=&page=1&per_page=90'),items=first.items.slice();
+ for(let page=2;items.length<first.total;page++){
+  const result=await api(`artists?q=&page=${page}&per_page=90`);if(!result.items.length)break;items.push(...result.items);
+ }
+ artistCache=items;return items;
+}
+function applyArtistChipColors(picker){
+ const update=()=>picker.control.querySelectorAll('.item[data-value]').forEach(chip=>{
+  const color=picker.options[chip.dataset.value]?.color;
+  if(!/^#[0-9a-f]{6}$/i.test(color||'')){chip.classList.remove('artist-color-chip');chip.style.removeProperty('--artist-chip-bg');chip.style.removeProperty('--artist-chip-fg');return}
+  const luminance=color.slice(1).match(/.{2}/g).map(value=>parseInt(value,16)/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
+  const lightness=.2126*luminance[0]+.7152*luminance[1]+.0722*luminance[2];
+  chip.classList.add('artist-color-chip');chip.style.setProperty('--artist-chip-bg',color);chip.style.setProperty('--artist-chip-fg',lightness>.179?'#111':'#fff');
+ });
+ picker.on('item_add',update);picker.on('item_remove',update);update();
+}
 // Themes: morning during the day, night overnight.
 const MODES=['morning','dark'];let mode=(h=>h>=6&&h<18?'morning':'dark')(new Date().getHours());
 function setMode(m){mode=m;document.documentElement.dataset.theme=m;const i=MODES.indexOf(m),r=$('#theme input');r.value=i;r.setAttribute('aria-valuetext',m);$('#theme').dataset.i=i;
@@ -1911,8 +1973,8 @@ function toast(msg){const t=document.createElement('div');t.className='toast';t.
 const celebrate=()=>confetti({particleCount:120,spread:100,origin:{y:.5}});
 // layout config (tabs composable; persisted in localStorage — settings UI is a TODO)
 const SECTIONS=['reading','daily','doing','watching','listening'];
-const DEFAULT_TABS=[{name:'Library',sections:SECTIONS},{name:'Tooling',sections:['tooling']},{name:'Collections',sections:['franchises','series']},{name:'Debug',sections:['all']}];
-const VALID_SECTIONS=new Set([...SECTIONS,'tools','tooling','franchises','series','all']);
+const DEFAULT_TABS=[{name:'Library',sections:SECTIONS},{name:'Tooling',sections:['tooling']},{name:'Collections',sections:['franchises','series','artists']},{name:'Debug',sections:['all']}];
+const VALID_SECTIONS=new Set([...SECTIONS,'tools','tooling','franchises','series','artists','all']);
 function readTabs(){
  try{
   const parsed=JSON.parse(localStorage.getItem('tabs')||'null');
@@ -1921,6 +1983,8 @@ function readTabs(){
   const tooling=tabs.find(t=>t.name==='Tooling');
   const normalized=tabs.filter(t=>t.name!=='Tooling');
   normalized.splice(Math.max(0,normalized.findIndex(t=>t.name==='Library')+1),0,{...(tooling||{}),name:'Tooling',sections:['tooling']});
+  const collections=normalized.find(t=>t.name==='Collections');
+  if(collections&&collections.sections.includes('series')&&!collections.sections.includes('artists'))collections.sections.splice(collections.sections.indexOf('series')+1,0,'artists');
   return normalized;
  }catch{return DEFAULT_TABS}
 }
@@ -1955,14 +2019,50 @@ async function loadSectionView(s,st){
 async function loadSectionItems(s,st){
  const qs=`view=${st.view}&q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`;
  const co=COLL[s],type=sectionType(s),subtype=sectionSubtype(s);
+ if(s==='artists')return api(`artists?q=${encodeURIComponent(st.q)}&page=${st.page}&per_page=${st.per}`);
  return co?api(`collections/${co}?${qs}`):api(`items?${type!=='all'?'type='+encodeURIComponent(type)+'&':''}${subtype?'subtype='+encodeURIComponent(subtype)+'&':''}${qs}`);
+}
+function collectNewItemPresets(filter){
+ const presets={};
+ const visit=node=>{
+  if(!node)return;
+  if(Array.isArray(node.children)){node.children.forEach(visit);return}
+  if(node.field==='potential'&&node.op==='is_true')presets.potential=true;
+  if(node.field==='year'){
+   if(node.op==='is'&&node.value!==''&&node.value!=null)presets.year=+node.value;
+   else if(node.op==='range'&&node.value?.from!==''&&node.value?.to!==''&&node.value?.from!=null&&node.value?.to!=null&&+node.value.from===+node.value.to)presets.year=+node.value.from;
+  }
+  if(['subtype','franchise','series'].includes(node.field)&&node.op==='show'){
+   const values=Array.isArray(node.value)?node.value:[node.value];
+   if(node.field==='subtype'&&values.length)presets.subtypeValues=[...new Set(values.map(String).filter(Boolean))];
+   if(node.field==='franchise'&&values.length)presets.franchiseValues=[...new Set(values.map(String).filter(Boolean))];
+   if(node.field==='series'&&values.length)presets.seriesValues=[...new Set(values.map(String).filter(Boolean))];
+  }
+  if(node.field==='artist'&&node.op==='show'){
+   const values=Array.isArray(node.value)?node.value:[node.value];
+   if(values.length)presets.artistIds=[...new Set(values.map(String).filter(Boolean))];
+  }
+ };
+ visit(filter);
+ return presets;
+}
+async function newItemPresets(s,st){
+ const presets={};
+ if(st.q?.trim())presets.name=st.q.trim();
+ if(COLL[s]||s==='artists')return presets;
+ try{
+  const view=sectionType(s);
+  const sp=st.filter?{filter:st.filter}:await api(`views/${encodeURIComponent(view)}/${st.view}`);
+  Object.assign(presets,collectNewItemPresets(sp?.filter));
+ }catch(error){toast(error.message)}
+ return presets;
 }
 function renderSectionPagination(pg,st,r,rebuild,s){
  const pages=Math.max(1,Math.ceil(r.total/st.per));
  pg.innerHTML=`<button type=button>◀</button> ${st.page}/${pages} (${r.total}) <button type=button>▶</button><select>${[6,15,30,60,90].map(n=>`<option ${n==st.per?'selected':''}>${n}</option>`).join('')}</select>`;
  pg.children[0].onclick=()=>{if(st.page>1){st.page--;rebuild()}};
  pg.children[1].onclick=()=>{if(st.page<pages){st.page++;rebuild()}};
- pg.children[2].onchange=async e=>{const previous=st.per,previousPage=st.page;st.per=+e.target.value;st.page=1;try{await api(`views/${encodeURIComponent(sectionType(s))}/${st.view}`,'PUT',{per_page:st.per});
+ pg.children[2].onchange=async e=>{const previous=st.per,previousPage=st.page;st.per=+e.target.value;st.page=1;try{if(s!=='artists')await api(`views/${encodeURIComponent(sectionType(s))}/${st.view}`,'PUT',{per_page:st.per});
   if(sectionSubtype(s)){Object.entries(appState.sections).forEach(([key,state])=>{if(key.startsWith(TOOLING_PREFIX))state.pv=null});renderMain()}else rebuild()
  }catch(x){st.per=previous;st.page=previousPage;toast(x.message)}};
 }
@@ -1970,17 +2070,20 @@ async function buildSection(el,s,st){
  const requestId=st.requestId=(st.requestId||0)+1;
  const bar=el.querySelector('.bar'),grid=el.querySelector('.grid'),pg=el.querySelector('.pg');
  const kind=sectionType(s),subtype=sectionSubtype(s);
- bar.innerHTML=`<button type=button class=mag aria-label="Search">🔍</button><input type=search aria-label="Search" placeholder="Search" value="${esc(st.q)}"><select>${(COLL[s]?[1,2,3,4]:kind==='tools'?[1,2,6]:['reading','doing','watching'].includes(kind)?[1,2,3,4,5,6]:[1,2,3,4,6]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select><button class=nw aria-label="New"><span>+</span><span class=tx> New</span></button>${['reading','doing','watching','listening'].includes(s)?'<button type=button class=ws aria-label="Spin the wheel!"><span class=wheel-full>🎡 Spin the wheel!</span><span class=wheel-icon aria-hidden=true>🎡</span></button>':''}<button class=mc aria-label="Machinery"><span>⚙</span><span class=tx> Machinery</span></button>`;
- const [mag,q,vw,nw]=bar.children;const ws=bar.querySelector('.ws'),vb=bar.querySelector('.mc');bar.classList.toggle('open',!!st.q);
+ bar.innerHTML=`<button type=button class=mag aria-label="Search">🔍</button><input type=search aria-label="Search" placeholder="Search" value="${esc(st.q)}">${s==='artists'?'':`<select>${(COLL[s]?[1,2,3,4]:kind==='tools'?[1,2,6]:['reading','doing','watching'].includes(kind)?[1,2,3,4,5,6]:[1,2,3,4,6]).map(v=>`<option ${v==st.view?'selected':''}>${v}</option>`).join('')}</select>`}<button class=nw aria-label="New"><span>+</span><span class=tx> New</span></button>${['reading','doing','watching','listening'].includes(s)?'<button type=button class=ws aria-label="Spin the wheel!"><span class=wheel-full>🎡 Spin the wheel!</span><span class=wheel-icon aria-hidden=true>🎡</span></button>':''}${s==='artists'?'':'<button class=mc aria-label="Machinery"><span>⚙</span><span class=tx> Machinery</span></button>'}`;
+ const [mag,q]=bar.children;const vw=bar.querySelector('select'),nw=bar.querySelector('.nw'),ws=bar.querySelector('.ws'),vb=bar.querySelector('.mc');bar.classList.toggle('open',!!st.q);
  mag.onclick=()=>{bar.classList.add('open');q.focus()};q.onblur=()=>{if(!q.value&&!st.q)bar.classList.remove('open')};
- vb.onclick=()=>viewEdit(s,st.view,()=>subtype?renderMain():buildSection(el,s,st));
+ if(vb)vb.onclick=()=>viewEdit(s,st.view,()=>subtype?renderMain():buildSection(el,s,st));
  q.onchange=()=>{st.q=q.value;st.page=1;buildSection(el,s,st)};
- vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
- nw.onclick=()=>COLL[s]?collEdit(null,COLL[s],()=>buildSection(el,s,st)):edit(null,kind,()=>buildSection(el,s,st),subtype);
+ if(vw)vw.onchange=()=>{st.view=+vw.value;st.page=1;buildSection(el,s,st)};
+ nw.onclick=async()=>{if(s==='artists'){artistEdit(null,()=>buildSection(el,s,st));return}
+  if(COLL[s]){collEdit(null,COLL[s],()=>buildSection(el,s,st));return}
+  const presets=await newItemPresets(s,st);
+  edit(null,kind,()=>buildSection(el,s,st),subtype,null,presets)};
  if(ws)ws.onclick=()=>openWheel(s,()=>buildSection(el,s,st));
  try{
-  const sp=await loadSectionView(s,st);if(requestId!==st.requestId)return;
-  if(sp){st.per=sp.per_page;st.press=sp.press;st.card=sp.card;ensureProfiles(s,st.card);st.size=Object.values(CARD_SIZES).includes(sp.card_size)?sp.card_size:null;st.pv=st.view}
+  const sp=s==='artists'?null:await loadSectionView(s,st);if(requestId!==st.requestId)return;
+  if(sp){st.per=sp.per_page;st.press=sp.press;st.card=sp.card;st.filter=sp.filter;ensureProfiles(s,st.card);st.size=Object.values(CARD_SIZES).includes(sp.card_size)?sp.card_size:null;st.pv=st.view}
   el.style.setProperty('--cmw',Math.min(CARD_MINIMUM_DIMENSIONS.w,st.size||CARD_MAXIMUM_DIMENSIONS.w)+'px');
   el.style.setProperty('--cxw',(st.size||CARD_MAXIMUM_DIMENSIONS.w)+'px');el.style.setProperty('--cxh',(st.size||CARD_MAXIMUM_DIMENSIONS.h)+'px');
   const r=await loadSectionItems(s,st);if(requestId!==st.requestId)return;
@@ -1990,6 +2093,101 @@ async function buildSection(el,s,st){
 }
 const WHEEL_COLORS=['#f4a261','#90be6d','#f9c74f','#a8dadc','#f28482','#cdb4db','#bde0fe','#e9c46a','#b7e4c7','#ffc8dd'];
 const wheelMod=(v,n)=>((v%n)+n)%n;
+const WHEEL_FILTER_ANY='__any__',WHEEL_FILTER_NONE='__none__',WHEEL_FILTER_HAS='__has__';
+const WHEEL_FILTER_FIELDS=[['potential','Potential'],['active','Active'],['finished','Finished'],['latest','Latest'],['reminder','Reminder'],['subtype','Subtype'],['series','Series'],['year','Origin year'],['artist','Artist']];
+const WHEEL_FILTER_DEFAULTS={potential:'1',active:'true',finished:'false',latest:'true',reminder:'true',subtype:WHEEL_FILTER_NONE,series:WHEEL_FILTER_NONE};
+function defaultWheelFilters(){return{op:'and',children:[{field:'potential',value:WHEEL_FILTER_DEFAULTS.potential}]}}
+function readWheelFilters(section){
+ const key=`wheel-filters:${section}`;
+ try{
+  const saved=JSON.parse(localStorage.getItem(key)||'null');
+  if(saved===null)return defaultWheelFilters();
+  const legacy=Array.isArray(saved);let tree=legacy?{op:'and',children:saved}:saved,removedFranchise=false;
+  const removeFranchise=node=>{
+   if(Array.isArray(node?.children))return{...node,children:node.children.map(removeFranchise).filter(Boolean)};
+   if(node?.field==='franchise'){removedFranchise=true;return null}
+   return node;
+  };
+  tree=removeFranchise(tree);
+  const used=new Set();
+  const valid=(node,depth=0)=>{
+   if(depth>6||!node||typeof node!=='object'||Array.isArray(node))return false;
+   if(Array.isArray(node.children))return depth<6&&['and','or'].includes(node.op)&&node.children.every(child=>valid(child,depth+1));
+   if(!WHEEL_FILTER_FIELDS.some(([field])=>field===node.field)||typeof node.value!=='string'||used.has(node.field))return false;
+   if(node.field==='artist'){
+    const selected=node.value.split(',').filter(Boolean),markers=selected.filter(value=>[WHEEL_FILTER_ANY,WHEEL_FILTER_NONE,WHEEL_FILTER_HAS].includes(value));
+    if(markers.length&&selected.length!==1)return false;
+   }
+   if(node.field==='potential'&&!['0','1','true','false',WHEEL_FILTER_ANY].includes(node.value))return false;
+   if(['active','finished','latest','reminder'].includes(node.field)&&![WHEEL_FILTER_ANY,'true','false'].includes(node.value))return false;
+   used.add(node.field);return true;
+  };
+  if(!Array.isArray(tree?.children)||!valid(tree)){
+   toast('Saved wheel filters are invalid; using the default Potential filter.');return defaultWheelFilters();
+  }
+  const normalize=node=>{
+   if(Array.isArray(node.children))return{op:node.op,children:node.children.map(normalize).filter(Boolean)};
+   if(node.value===WHEEL_FILTER_ANY||node.field==='artist'&&!node.value)return null;
+   return{field:node.field,value:node.field==='potential'?(node.value==='true'?'1':node.value==='false'?'0':node.value):node.value};
+  };
+  tree.children=tree.children||[];
+  const normalized=normalize(tree);
+  if(removedFranchise){
+   try{localStorage.setItem(key,JSON.stringify(normalized))}
+   catch(error){toast(`Could not remove the obsolete Franchise wheel filter: ${error.message}`)}
+  }
+  return normalized;
+ }catch(error){toast(`Could not load saved wheel filters: ${error.message}`);return defaultWheelFilters()}
+}
+function wheelFilterValueOptions(field,items,currentValue){
+ if(field==='potential')return[['1','Potential'],['0','Not potential']];
+ if(field==='active')return[['true','Active'],['false','Inactive']];
+ if(field==='finished')return[['true','Finished'],['false','Not finished']];
+ if(field==='latest'||field==='reminder')return[['true','Has date'],['false','No date']];
+ if(field==='year'){
+  const years=[...new Set(items.map(item=>item.year).filter(value=>value!=null&&value!==''))].sort((a,b)=>Number(a)-Number(b));
+  return[[WHEEL_FILTER_NONE,'No year'],...years.map(year=>[String(year),String(year)])];
+ }
+ if(field==='artist'){
+  const options=new Map();items.forEach(item=>(item.artist_ids||[]).forEach((id,index)=>options.set(String(id),item.artist_names?.[index]||`Artist ${id}`)));
+  const values=[[WHEEL_FILTER_ANY,'Any artists'],[WHEEL_FILTER_HAS,'Has artists'],[WHEEL_FILTER_NONE,'No artists'],...Array.from(options,([id,name])=>[id,name])];
+  (currentValue||'').split(',').filter(id=>id&&!values.some(([value])=>value===id)).forEach(id=>values.push([id,'Unavailable artist (remove this filter)']));
+  return values;
+ }
+ const options=new Map();
+ for(const item of items){
+  const id=item[`${field}_id`],name=item[`${field}_name`];
+  if(id)options.set(String(id),name||'(unnamed)');
+ }
+ const values=[[WHEEL_FILTER_NONE,field==='subtype'?'Unassigned subtype':`No ${field}`],...Array.from(options,([id,name])=>[id,name])];
+ if(currentValue!=null&&currentValue!==WHEEL_FILTER_NONE&&!options.has(currentValue))values.push([currentValue,'Unavailable (reset this filter)']);
+ return values;
+}
+function defaultWheelFilterValue(field,items){
+ if(field==='artist')return WHEEL_FILTER_ANY;
+ if(Object.prototype.hasOwnProperty.call(WHEEL_FILTER_DEFAULTS,field)&&WHEEL_FILTER_DEFAULTS[field]!==WHEEL_FILTER_NONE)return WHEEL_FILTER_DEFAULTS[field];
+ if(field==='year')return wheelFilterValueOptions(field,items).find(([value])=>value!==WHEEL_FILTER_NONE)?.[0]||WHEEL_FILTER_NONE;
+ return wheelFilterValueOptions(field,items).find(([value])=>value!==WHEEL_FILTER_NONE)?.[0]||WHEEL_FILTER_NONE;
+}
+function wheelFilterMatches(item,filter){
+ if(Array.isArray(filter.children)){
+  return filter.op==='or'?filter.children.some(child=>wheelFilterMatches(item,child)):filter.children.every(child=>wheelFilterMatches(item,child));
+ }
+ if(filter.field==='potential')return Number(item.potential)===Number(filter.value);
+ if(filter.field==='active')return Number(item.active)===(filter.value==='true'?1:0);
+ if(filter.field==='finished')return (item.finished!=null&&item.finished!=='')===(filter.value==='true');
+ if(filter.field==='latest'||filter.field==='reminder')return (item[filter.field]!=null&&item[filter.field]!=='')===(filter.value==='true');
+ if(filter.field==='year')return filter.value===WHEEL_FILTER_NONE?item.year==null||item.year==='':String(item.year)===filter.value;
+ if(filter.field==='artist'){
+  const ids=(item.artist_ids||[]).map(String),selected=filter.value.split(',').filter(Boolean);
+  if(!selected.length)return true;
+  if(selected.includes(WHEEL_FILTER_ANY))return true;
+  if(selected.includes(WHEEL_FILTER_HAS))return ids.length>0;
+  return selected.includes(WHEEL_FILTER_NONE)?ids.length===0:ids.some(id=>selected.includes(id));
+ }
+ const itemValue=item[`${filter.field}_id`];
+ return filter.value===WHEEL_FILTER_NONE?itemValue==null:String(itemValue)===filter.value;
+}
 function randomWheelIndex(length){
  if(length<2)return 0;
  if(crypto?.getRandomValues){
@@ -2000,10 +2198,11 @@ function randomWheelIndex(length){
  return Math.floor(Math.random()*length);
 }
 async function fetchWheelPool(section){
- const type=sectionType(section),perPage=90,first=await api(`items?type=${encodeURIComponent(type)}&view=6&page=1&per_page=${perPage}`);
+ const type=sectionType(section),perPage=90;
+ const first=await api(`items?type=${encodeURIComponent(type)}&view=3&wheel_pool=true&page=1&per_page=${perPage}`);
  const items=first.items.slice();
  for(let page=2;items.length<first.total;page++){
-  const result=await api(`items?type=${encodeURIComponent(type)}&view=6&page=${page}&per_page=${perPage}`);
+  const result=await api(`items?type=${encodeURIComponent(type)}&view=3&wheel_pool=true&page=${page}&per_page=${perPage}`);
   if(!result.items.length)break;
   items.push(...result.items);
  }
@@ -2034,14 +2233,31 @@ function wheelLines(ctx,text,maxWidth,maxLines){
  return lines;
 }
 function loadWheelCovers(items,onLoad,onFailure){
- const covers=new Map();
- for(const item of items){
-  if(!item.cover&&!item.cover_full)continue;
-  const image=new Image();covers.set(item.item_id,image);
-  image.onload=onLoad;image.onerror=()=>{covers.delete(item.item_id);onFailure(item)};
-  image.src='/images/'+encodeURIComponent(item.cover||item.cover_full);
- }
- return covers;
+ const covers=new Map(),queue=items.filter(item=>item.cover||item.cover_full);
+ let active=0,scheduled=false,stopped=false,scheduleHandle=null,scheduleKind=null;
+ const pump=()=>{
+  scheduled=false;scheduleHandle=null;
+  if(stopped)return;
+  while(active<3&&queue.length){
+   const item=queue.shift(),image=new Image();image.decoding='async';covers.set(item.item_id,image);active++;
+   image.onload=()=>{active--;if(stopped)return;onLoad(item);schedule()};
+   image.onerror=()=>{active--;if(stopped)return;covers.delete(item.item_id);onFailure(item);schedule()};
+   image.src='/images/'+encodeURIComponent(item.cover||item.cover_full);
+  }
+ };
+ const schedule=()=>{
+  if(stopped||scheduled||!queue.length)return;
+  scheduled=true;
+  if(typeof window.requestIdleCallback==='function'){scheduleKind='idle';scheduleHandle=window.requestIdleCallback(pump,{timeout:700})}
+  else{scheduleKind='timeout';scheduleHandle=window.setTimeout(pump,80)}
+ };
+ schedule();
+ return{covers,cancel(){
+  stopped=true;queue.length=0;
+  if(scheduled&&scheduleHandle!==null){if(scheduleKind==='idle')window.cancelIdleCallback?.(scheduleHandle);else window.clearTimeout(scheduleHandle)}
+  for(const image of covers.values()){image.onload=null;image.onerror=null;if(!image.complete)image.src='data:,'}
+  covers.clear();
+ }};
 }
 function drawWheel(canvas,items,rotation,covers){
  const box=canvas.getBoundingClientRect(),size=Math.max(1,Math.floor(Math.min(box.width,box.height))),dpr=Math.max(1,window.devicePixelRatio||1);
@@ -2052,18 +2268,21 @@ function drawWheel(canvas,items,rotation,covers){
  ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);
  items.forEach((item,index)=>{
   const start=index*step,end=start+step;
+  const mid=(start+end)/2,textAngle=mid+Math.PI/2;
   ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();
   ctx.fillStyle=WHEEL_COLORS[index%WHEEL_COLORS.length];ctx.fill();
   const cover=covers.get(item.item_id);
   if(cover?.complete&&cover.naturalWidth){
    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();ctx.clip();
-   const scale=Math.max(radius*2/cover.naturalWidth,radius*2/cover.naturalHeight),width=cover.naturalWidth*scale,height=cover.naturalHeight*scale;
-   ctx.drawImage(cover,-width/2,-height/2,width,height);ctx.restore();
+   const imageRadius=radius*.5;
+   const boundsWidth=2*radius*Math.sin(Math.min(step/2,Math.PI/2)),boundsHeight=2*radius;
+   const scale=Math.max(boundsWidth/cover.naturalWidth,boundsHeight/cover.naturalHeight);
+   const width=cover.naturalWidth*scale,height=cover.naturalHeight*scale;
+   ctx.rotate(textAngle);ctx.translate(0,-imageRadius);ctx.drawImage(cover,-width/2,-height/2,width,height);ctx.restore();
   }
   ctx.lineWidth=Math.max(1,size*.004);ctx.strokeStyle='rgba(20,25,30,.8)';ctx.stroke();
-  const mid=(start+end)/2,labelRadius=radius*.69,maxWidth=Math.max(0,2*labelRadius*Math.sin(step/2)*.82);
+  const labelRadius=radius*.69,maxWidth=Math.max(0,2*labelRadius*Math.sin(step/2)*.82);
   if(maxWidth<18)return;
-  const textAngle=mid+Math.PI/2;
   ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,start,end);ctx.closePath();ctx.clip();ctx.rotate(textAngle);ctx.translate(0,-labelRadius);
   const fontSize=Math.max(7,Math.min(13,size*.032,step*labelRadius*.55));
   ctx.font=`600 ${fontSize}px system-ui,sans-serif`;ctx.fillStyle='#111';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=Math.max(2,fontSize*.28);ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2076,22 +2295,127 @@ function drawWheel(canvas,items,rotation,covers){
 async function openWheel(section,reload){
  const dialog=$('#dlg'),requestId=Symbol('wheel-request');
  dialog._wheelRequest=requestId;
- let items=[],covers=new Map(),rotation=dialog._wheelRotations?.[section]||0,spinning=false,winner=null,observer;
+ let allItems=[],items=[],covers=new Map(),coverLoader=null,rotation=dialog._wheelRotations?.[section]||0,spinning=false,winner=null,observer,poolLoaded=false,filterRun=0,filterTree=readWheelFilters(section),filterTomSelects=[];
  dialog.className='wheel-dialog';
- dialog.innerHTML=`<form method=dialog><h3>🎡 Spin the wheel — ${esc(section[0].toUpperCase()+section.slice(1))}</h3><p id=wheel-status role=status aria-live=polite>Loading Potential items…</p><div class=wheel-stage><span class=wheel-pointer aria-hidden=true></span><canvas id=wheel-canvas role=img aria-label="Wheel of Potential items"></canvas></div><p id=wheel-image-warning class=wheel-image-warning hidden></p><p id=wheel-result class=wheel-result aria-live=polite></p><div class=wheel-actions><button type=button id=wheel-spin disabled>Spin</button><button type=button id=wheel-open hidden>Open item</button><button type=button id=wheel-close>Close</button></div></form>`;
+ dialog.innerHTML=`<form method=dialog><h3>🎡 Spin the wheel — ${esc(section[0].toUpperCase()+section.slice(1))}</h3><p id=wheel-status role=status aria-live=polite>Loading items…</p><div class=wheel-stage><span class=wheel-pointer aria-hidden=true></span><canvas id=wheel-canvas role=img aria-label="Wheel of items"></canvas></div><p id=wheel-image-warning class=wheel-image-warning hidden></p><p id=wheel-result class=wheel-result aria-live=polite></p><div class=wheel-actions><button type=button id=wheel-spin disabled>Spin</button><button type=button id=wheel-open hidden>Open item</button><button type=button id=wheel-close>Close</button></div><section class=wheel-filter-panel aria-labelledby=wheel-filter-title><div class=wheel-filter-header><h4 id=wheel-filter-title>Wheel filters</h4><label><span>Conditions</span><select id=wheel-filter-op><option value=and>Match all (AND)</option><option value=or>Match any (OR)</option></select></label><div class=wheel-filter-tools><button type=button id=wheel-filter-add>Add condition</button><button type=button id=wheel-filter-add-group>Add group</button><button type=button id=wheel-filter-unfinished>Unfinished items</button><button type=button id=wheel-filter-reset>Reset all</button></div></div><div id=wheel-filter-list></div></section></form>`;
  dialog.showModal();
- const canvas=$('#wheel-canvas'),status=$('#wheel-status'),result=$('#wheel-result'),imageWarning=$('#wheel-image-warning'),spinButton=$('#wheel-spin'),openButton=$('#wheel-open'),closeButton=$('#wheel-close');
+ const canvas=$('#wheel-canvas'),status=$('#wheel-status'),result=$('#wheel-result'),imageWarning=$('#wheel-image-warning'),spinButton=$('#wheel-spin'),openButton=$('#wheel-open'),closeButton=$('#wheel-close'),filterPanel=$('.wheel-filter-panel'),filterList=$('#wheel-filter-list');
  const redraw=()=>drawWheel(canvas,items,rotation,covers);
  observer=new ResizeObserver(redraw);observer.observe(canvas.parentElement);
  const resizeHandler=()=>redraw(),backdropHandler=e=>{if(e.target===dialog&&!spinning)dialog.close()};
- const closeHandler=()=>{observer.disconnect();window.removeEventListener('resize',resizeHandler);dialog.removeEventListener('click',backdropHandler);dialog.removeEventListener('cancel',cancelHandler);if(dialog._wheelRequest===requestId)dialog.className=''};
+ const closeHandler=()=>{coverLoader?.cancel();filterRun++;observer.disconnect();window.removeEventListener('resize',resizeHandler);dialog.removeEventListener('click',backdropHandler);dialog.removeEventListener('cancel',cancelHandler);if(dialog._wheelRequest===requestId)dialog.className=''};
  const cancelHandler=e=>{if(spinning)e.preventDefault()};
  window.addEventListener('resize',resizeHandler);dialog.addEventListener('click',backdropHandler);dialog.addEventListener('close',closeHandler,{once:true});dialog.addEventListener('cancel',cancelHandler);
+ const saveFilterRows=()=>{
+  try{localStorage.setItem(`wheel-filters:${section}`,JSON.stringify(filterTree))}
+  catch(error){toast(`Could not save wheel filters: ${error.message}`)}
+ };
+ const groupAt=path=>path?path.split('.').reduce((group,index)=>group.children[Number(index)],filterTree):filterTree;
+ const parentAt=path=>{const parts=path.split('.'),index=Number(parts.pop());return[groupAt(parts.join('.')),index]};
+ const conditionsIn=group=>group.children.flatMap(child=>Array.isArray(child.children)?conditionsIn(child):[child]);
+ const conditionCount=()=>conditionsIn(filterTree).length;
+ const setFilterControlsDisabled=disabled=>{
+  filterPanel.querySelectorAll('button,select').forEach(control=>{control.disabled=disabled});
+  filterTomSelects.forEach(select=>disabled?select.disable():select.enable());
+  const full=conditionCount()>=WHEEL_FILTER_FIELDS.length;
+  $('#wheel-filter-add').disabled=disabled||full;
+  $('#wheel-filter-add-group').disabled=disabled;
+  filterList.querySelectorAll('[data-wheel-add-condition]').forEach(button=>button.disabled=disabled||full);
+  filterList.querySelectorAll('[data-wheel-add-group]').forEach(button=>button.disabled=disabled||Number(button.dataset.depth)>=5);
+ };
+ const renderFilterGroup=(group,path='',root=false,depth=0)=>{
+  const header=root?'':`<div class=wheel-filter-group-header><label><span>Group</span><select data-wheel-group-op="${path}"><option value=and ${group.op==='and'?'selected':''}>Match all (AND)</option><option value=or ${group.op==='or'?'selected':''}>Match any (OR)</option></select></label><div><button type=button data-wheel-add-condition="${path}">Add condition</button><button type=button data-wheel-add-group="${path}" data-depth="${depth}">Add group</button><button type=button data-wheel-remove-group="${path}" aria-label="Remove group">Remove group</button></div></div>`;
+  const children=group.children.map((child,index)=>{
+   const childPath=path?`${path}.${index}`:String(index);
+   if(Array.isArray(child.children))return renderFilterGroup(child,childPath,false,depth+1);
+   const fieldOptions=WHEEL_FILTER_FIELDS.filter(([field])=>field===child.field||!conditionsIn(filterTree).some(other=>other!==child&&other.field===field))
+    .map(([field,label])=>`<option value="${field}" ${child.field===field?'selected':''}>${label}</option>`).join('');
+   const multi=child.field==='artist',selected=multi?(child.value||'').split(','):[child.value];
+   const valueControl=`<label><span>Value</span><select data-wheel-value="${childPath}" ${multi?'multiple':''}>${wheelFilterValueOptions(child.field,allItems,child.value).map(([value,label])=>`<option value="${esc(value)}" ${selected.includes(value)?'selected':''}>${esc(label)}</option>`).join('')}</select></label>`;
+   return `<div class=wheel-filter-row><label><span>Filter</span><select data-wheel-field="${childPath}">${fieldOptions}</select></label>${valueControl}<button type=button data-wheel-remove="${childPath}" aria-label="Remove condition">Remove</button></div>`;
+  }).join('')||'<p class=wheel-filter-note>No conditions in this group.</p>';
+  return `<div class="wheel-filter-group ${root?'wheel-filter-root':''}">${header}<div class=wheel-filter-children>${children}</div></div>`;
+ };
+ const renderFilterRows=()=>{
+  filterTomSelects.forEach(select=>select.destroy());filterTomSelects=[];
+  $('#wheel-filter-op').value=filterTree.op;
+  filterList.innerHTML=renderFilterGroup(filterTree);
+  filterList.querySelectorAll('select[data-wheel-value][multiple]').forEach(select=>{
+   filterTomSelects.push(new TomSelect(select,{plugins:['remove_button'],maxOptions:null,placeholder:'Search artists…',create:false}));
+  });
+  setFilterControlsDisabled(!poolLoaded||spinning);
+ };
+ $('#wheel-filter-op').onchange=e=>{filterTree.op=e.target.value;saveFilterRows();applyWheelFilters()};
+ filterList.onchange=e=>{
+  const control=e.target;
+  if(control.dataset.wheelGroupOp!==undefined){groupAt(control.dataset.wheelGroupOp).op=control.value;saveFilterRows();applyWheelFilters();return}
+  if(control.dataset.wheelField!==undefined){
+   const condition=groupAt(control.dataset.wheelField),field=control.value;
+   Object.assign(condition,{field,value:defaultWheelFilterValue(field,allItems)});
+   saveFilterRows();renderFilterRows();applyWheelFilters();filterList.querySelector(`[data-wheel-field="${control.dataset.wheelField}"]`)?.focus();return;
+  }
+  if(control.dataset.wheelValue!==undefined){
+   const condition=groupAt(control.dataset.wheelValue),next=control.multiple?[...control.selectedOptions].map(option=>option.value):[control.value];
+   const markers=next.filter(value=>[WHEEL_FILTER_ANY,WHEEL_FILTER_NONE,WHEEL_FILTER_HAS].includes(value));
+   if(control.multiple&&markers.length&&next.length>1){
+    const picker=control.tomselect,previous=(condition.value||'').split(',').filter(Boolean);
+    picker?.setValue(previous,true);toast('Choose a presence option or specific Artists, not both.');return;
+   }
+   condition.value=control.multiple?next.join(','):control.value;
+   saveFilterRows();renderFilterRows();applyWheelFilters();filterList.querySelector(`[data-wheel-value="${control.dataset.wheelValue}"]`)?.focus();
+  }
+ };
+ const addCondition=path=>{
+  const field=WHEEL_FILTER_FIELDS.find(([name])=>!conditionsIn(filterTree).some(condition=>condition.field===name))?.[0];
+  if(!field)return;
+  groupAt(path).children.push({field,value:defaultWheelFilterValue(field,allItems)});
+  saveFilterRows();renderFilterRows();applyWheelFilters();
+ };
+ const addGroup=path=>{groupAt(path).children.push({op:'and',children:[]});saveFilterRows();renderFilterRows();applyWheelFilters()};
+ filterList.onclick=e=>{
+  const button=e.target.closest('button');if(!button)return;
+  if(button.dataset.wheelAddCondition!==undefined){addCondition(button.dataset.wheelAddCondition);return}
+  if(button.dataset.wheelAddGroup!==undefined){addGroup(button.dataset.wheelAddGroup);return}
+  if(button.dataset.wheelRemove!==undefined){
+   const[parent,index]=parentAt(button.dataset.wheelRemove);parent.children.splice(index,1);
+  }else if(button.dataset.wheelRemoveGroup!==undefined){
+   const[parent,index]=parentAt(button.dataset.wheelRemoveGroup);parent.children.splice(index,1);
+  }else return;
+  saveFilterRows();renderFilterRows();applyWheelFilters();
+ };
+ const applyWheelFilters=()=>{
+  if(!poolLoaded||spinning)return;
+  items=allItems.filter(item=>wheelFilterMatches(item,filterTree));
+  winner=null;openButton.hidden=true;result.textContent='';imageWarning.hidden=true;
+  spinButton.disabled=items.length===0;status.textContent=items.length?`${items.length} ${items.length===1?'item':'items'} on the wheel.`:'No items match these filters.';
+  coverLoader?.cancel();covers=new Map();const thisRun=++filterRun;let failedCovers=0;
+  redraw();
+  coverLoader=loadWheelCovers(items,()=>{
+   if(thisRun===filterRun&&dialog._wheelRequest===requestId&&dialog.open)redraw();
+  },()=>{
+   if(thisRun!==filterRun||dialog._wheelRequest!==requestId||!dialog.open)return;
+   failedCovers++;imageWarning.hidden=false;
+   imageWarning.textContent=`${failedCovers} cover ${failedCovers===1?'image could not':'images could not'} be loaded; using the segment color instead.`;
+   redraw();
+  });
+  covers=coverLoader.covers;
+ };
+ renderFilterRows();
+ $('#wheel-filter-add').onclick=()=>{
+  addCondition('');
+ };
+ $('#wheel-filter-add-group').onclick=()=>addGroup('');
+ $('#wheel-filter-unfinished').onclick=()=>{
+  filterTree={op:'and',children:[{field:'latest',value:'true'},{field:'finished',value:'false'}]};
+  saveFilterRows();renderFilterRows();applyWheelFilters();
+ };
+ $('#wheel-filter-reset').onclick=()=>{filterTree=defaultWheelFilters();saveFilterRows();renderFilterRows();applyWheelFilters()};
  closeButton.onclick=()=>{if(!spinning)dialog.close()};
  spinButton.onclick=()=>{
   if(spinning||!items.length)return;
   const selectedIndex=randomWheelIndex(items.length),step=Math.PI*2/items.length;
   winner=items[selectedIndex];spinning=true;spinButton.disabled=true;openButton.hidden=true;closeButton.disabled=true;
+  setFilterControlsDisabled(true);
   status.textContent='Spinning…';result.textContent='';
   const target=rotation+5*Math.PI*2+wheelMod(-Math.PI/2-(selectedIndex+.5)*step-rotation,Math.PI*2);
   const started=performance.now(),duration=6200,initial=rotation;
@@ -2100,26 +2424,16 @@ async function openWheel(section,reload){
    rotation=initial+(target-initial)*eased;redraw();
    if(progress<1){requestAnimationFrame(animate);return}
    rotation=wheelMod(target,Math.PI*2);dialog._wheelRotations={...(dialog._wheelRotations||{}),[section]:rotation};
-   redraw();spinning=false;spinButton.disabled=false;closeButton.disabled=false;
+   redraw();spinning=false;spinButton.disabled=!items.length;closeButton.disabled=false;setFilterControlsDisabled(false);
    status.textContent='The wheel has stopped.';result.textContent=`Winner: ${winner.name||'(unnamed)'}`;openButton.hidden=false;
   };
   requestAnimationFrame(animate);
  };
  openButton.onclick=()=>{if(!winner||spinning)return;dialog.close();edit(winner.item_id,section,reload)};
  try{
-  items=await fetchWheelPool(section);
+  allItems=await fetchWheelPool(section);
   if(dialog._wheelRequest!==requestId||!dialog.open)return;
-  let failedCovers=0;
-  covers=loadWheelCovers(items,()=>{
-   if(dialog._wheelRequest===requestId&&dialog.open)redraw();
-  },()=>{
-   if(dialog._wheelRequest!==requestId||!dialog.open)return;
-   failedCovers++;imageWarning.hidden=false;
-   imageWarning.textContent=`${failedCovers} cover ${failedCovers===1?'image could not':'images could not'} be loaded; using the segment color instead.`;
-   redraw();
-  });
-  redraw();spinButton.disabled=items.length===0;
-  status.textContent=items.length?`${items.length} Potential ${items.length===1?'item':'items'}${items.length===1?' — this is the only item on the wheel.':''}`:'No Potential items in View 6.';
+  poolLoaded=true;renderFilterRows();applyWheelFilters();
  }catch(error){
   if(dialog._wheelRequest===requestId){status.textContent=`Could not load the wheel: ${error.message}`;toast(error.message)}
  }
@@ -2163,16 +2477,21 @@ function bindLongPress(el,action){let timer=null,held=false;const clear=()=>{if(
  ['pointerup','pointercancel','pointermove','pointerleave'].forEach(type=>el.addEventListener(type,clear));
  return ()=>held;
 }
-function card(it,s,reload){if(COLL[s])return collCard(it,COLL[s],reload);const o=appState.sections[s]?.card||{strip:true,props:['cover','link','latest','finished']},profile=cardProfile(s,it,o),on=k=>profile.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
+function card(it,s,reload){if(s==='artists')return artistCard(it,reload);if(COLL[s])return collCard(it,COLL[s],reload);const o=appState.sections[s]?.card||{strip:true,props:['cover','link','latest','finished']},profile=cardProfile(s,it,o),on=k=>profile.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
  c.innerHTML=`${on('cover')&&it.cover?`<img loading="lazy" decoding="async" src="/images/${esc((appState.sections[s]?.size>500&&it.cover_full)||it.cover)}" alt="">`:''}${profile.hide_name===true?'':`<span class=t>${esc(it.name||'(unnamed)')}</span>`}${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('active')?`<small>${it.active?'Active':'Inactive'}</small>`:''}${on('repeat')&&it.repeat?`<small>Repeat ×${it.repeat}</small>`:''}${on('progress')&&it.total!=null&&+it.total>0&&it.cumulative!=null?`<progress class=progress max="${Math.max(0,+it.total)}" value="${Math.max(0,Math.min(+it.cumulative,+it.total))}" aria-label="Progress ${+it.cumulative} of ${+it.total}"></progress>`:''}${on('link')&&it.link?`<a class="card-link ${s==='daily'&&profile===o.profiles?.[0]?'compact-card-link':''}" href="${esc(safeUrl(it.link.trim())||'#')}" target="_blank" rel="noopener noreferrer" title="${esc(it.link)}"><span class=card-link-text>${esc(it.link)}</span></a>`:''}`;
  const wasLongPressed=bindLongPress(c,()=>edit(it.item_id,s,reload));
  c.onclick=e=>{if(e.target.closest('a')||wasLongPressed())return;runPress(it,s,c,reload)};
  c.oncontextmenu=e=>{e.preventDefault();edit(it.item_id,s,reload)};return c}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dmy=d=>d?dayjs(new Date(d)).format('DD-MM-YYYY'):'';
-function closeOnBackdrop(d){if(!d._closeOnBackdrop){d.addEventListener('click',e=>{if(e.target===d)d.close()});d._closeOnBackdrop=true}}
-async function edit(id,s,reload,subtypeId=null){const T=await api('types');const kind=sectionType(s),it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==kind)?.type_id,subtype_id:subtypeId===TOOLING_UNASSIGNED?null:subtypeId,active:1,potential:0,consumable:1,measurable:1};
- if((T.types.find(x=>x.type_id==it.type_id)||{}).name=='tools')return toolEdit(id,it,T,reload);
+function closeOnBackdrop(d){if(!d._closeOnBackdrop){d.addEventListener('click',e=>{if(e.target===d&&(!d._beforeClose||d._beforeClose()))d.close()});d._closeOnBackdrop=true}if(!d._cancelGuard){d.addEventListener('cancel',e=>{if(d._beforeClose&&!d._beforeClose())e.preventDefault()});d._cancelGuard=true}}
+function captureItemDraft(d){const form=d.querySelector('#props-pane');if(!form)return null;const draft={};form.querySelectorAll('input,select').forEach(x=>{if(x.closest('.ts-wrapper'))return;const value=x.type==='checkbox'?x.checked:x.value;if(x.id)draft[x.id]=value;if(x.name)draft[x.name]=value});draft.franchise_id=d._itemPickers?.franchise.getValue()||'';draft.series_id=d._itemPickers?.series.getValue()||'';draft.subtype_id=d._itemPickers?.subtype.getValue()||'';draft.artist_ids=d._artistPicker?.getValue()||[];draft.artist_options=draft.artist_ids.map(value=>({value:String(value),text:d._artistPicker.options[value]?.text||'',color:d._artistPicker.options[value]?.color}));draft.artist_names_to_create=[...(d._stagedArtistNames||[])];return draft}
+function preserveItemDraft(d){const draft=captureItemDraft(d);draft._initialItemDraft=d._initialItemDraft;draft._artistQuery=d._artistPicker?.control_input.value||'';return draft}
+function itemDraftReturn(id,s,reload,subtypeId,draft){const restore=()=>edit(id,s,reload,subtypeId,draft);restore.isDirty=()=>{const {_initialItemDraft,_artistQuery,...content}=draft;return JSON.stringify(content)!==_initialItemDraft};return restore}
+function confirmDiscardPreservedItemDraft(returnToItem){return !returnToItem?.isDirty?.()||confirm('Discard the unsaved item draft and open this item?')}
+async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=await api('types');const kind=sectionType(s),it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==kind)?.type_id,subtype_id:subtypeId===TOOLING_UNASSIGNED?null:subtypeId,active:1,potential:0,consumable:1,measurable:1,artist_ids:[],...(!draft&&presets?{name:presets.name||'',potential:presets.potential?1:0,year:presets.year??null}:{})};
+ if((T.types.find(x=>x.type_id==it.type_id)||{}).name=='tools'){if(!id&&!draft&&presets){if(presets.subtypeValues?.length){const match=T.subtypes.find(x=>x.type_id===it.type_id&&presets.subtypeValues.some(value=>value===x.name||value===String(x.subtype_id)));if(match)it.subtype_id=match.subtype_id}}
+  return toolEdit(id,it,T,reload)}
  const d=$('#dlg');
  const f=(k,l,v=it[k],x='')=>`<div class=fl><span>${l}</span><input id="${k}-prop-id" aria-label="${l}" name=${k} value="${esc(v)}" ${x}></div>`;
  const num=(k,l,m)=>`<div data-s=${m}>${f(k,l,it[k],'type=number min=0 step=1 inputmode=numeric onkeydown="if(event.key==\'-\')event.preventDefault()" oninput="if(this.value<0)this.value=0"')}</div>`;
@@ -2180,34 +2499,45 @@ async function edit(id,s,reload,subtypeId=null){const T=await api('types');const
  const cb=(k,l)=>`<div class=combo><span>${l}</span><select id="${k}-prop-id" name=${k}_id aria-label="${l}"><option value=""></option></select></div>`;
  const act=(i,t,x)=>`<button class=act id="act-${i}" ${x}>${t}</button>`;
  const sub=T.subtypes.filter(x=>x.type_id==it.type_id),nv=it.nav,sn=(sub.find(x=>x.subtype_id==it.subtype_id)?.name||'').toLowerCase(),bw=['anime','cartoons','tv series'].includes(sn)?['Season','Part']:['comics','manga'].includes(sn)?['Vol.','Part']:['Part'],nb=(k,l,p)=>nv&&nv[k]?`<button type=button class=nav-${k} data-go=${k}><span class=nav-label>${l}</span><span class=nav-icon aria-hidden=true>${k=='previous'?'◀':'▶'}</span></button>`:`<button type=button class=navadd nav-${k} data-go=${k} title="Add a ${k} item to this series"><span class=nav-label>${p}</span><span class=nav-icon aria-hidden=true>${k=='previous'?'＋':'＋'}</span></button>`;
- const frs=await api('franchises'),cur=it.franchise_id&&!frs.some(f=>f.franchise_id==it.franchise_id)?await api('collections/franchise/'+it.franchise_id):null,sers=it.franchise_id?await api('series?franchise_id='+it.franchise_id):[];
+ const frs=await api('franchises');
+ if(!id&&!draft&&presets){
+  if(presets.subtypeValues?.length){const match=sub.find(x=>presets.subtypeValues.some(value=>value===x.name||value===String(x.subtype_id)));if(match)it.subtype_id=match.subtype_id}
+  if(presets.franchiseValues?.length){const match=frs.find(x=>presets.franchiseValues.some(value=>value===x.name||value===String(x.franchise_id)));if(match)it.franchise_id=match.franchise_id}
+  if(presets.seriesValues?.length&&!it.series_id){
+   let found=null;
+   const franchiseIds=it.franchise_id?[it.franchise_id]:frs.map(x=>x.franchise_id);
+   for(const franchiseId of franchiseIds){const list=await api('series?franchise_id='+franchiseId);found=list.find(x=>presets.seriesValues.some(value=>value===x.name||value===String(x.series_id)));if(found){it.franchise_id=it.franchise_id||franchiseId;it.series_id=found.series_id;break}}
+  }
+  if(presets.artistIds?.length)it.artist_ids=presets.artistIds;
+ }
+ const cur=it.franchise_id&&!frs.some(f=>f.franchise_id==it.franchise_id)?await api('collections/franchise/'+it.franchise_id):null,sers=it.franchise_id?await api('series?franchise_id='+it.franchise_id):[];
  const typeName=T.types.find(x=>x.type_id==it.type_id)?.name||'';
  d.innerHTML=`<form method=dialog>
  <h3 class=edit-title>Edit palette — ${esc(it.name||'(unnamed)')}</h3>
  ${id?'<section class=pane id=cov></section>':''}
  ${nv?`<section class=pane id=nav-pane><p class=nav>${nb('previous','\u25c0 Previous','+ Previous')} <button type=button data-go=series>${esc(nv.series_name)} (${nv.position}/${nv.total})</button> ${nb('next','Next \u25b6','Next +')}</p></section>`:''}
- <section class=pane id=props-pane><h4>Properties</h4>
+ <section class=pane id=props-pane>
   <div class="pr c64">${f('name','Name')}${f('link','Link')}</div>
   <div class=pr>${cb('franchise','Franchise')}${cb('series','Series')}</div>
-  <div class="pr type-subtype"><div class=fl><span>Type</span><input id="type-prop-id" aria-label="Type" value="${esc(typeName)}" readonly disabled></div>${cb('subtype','Subtype')}</div>
-  <div class=pr>${f('started','Started (DD-MM-YYYY)',dmy(it.started))}${f('latest','Latest (DD-MM-YYYY)',dmy(it.latest))}</div>
-  <div class=pr>${f('finished','Finished (DD-MM-YYYY)',dmy(it.finished))}${f('reminder','Reminder (DD-MM-YYYY)',dmy(it.reminder))}</div>
+  <div class="pr type-subtype"><div class=fl><span>Type</span><input id="type-prop-id" aria-label="Type" value="${esc(typeName)}" readonly disabled></div>${cb('subtype','Subtype')}<div class=fl><span id=year-label>Origin year${Number(it.year)<0?` (${Math.abs(Number(it.year))} BCE)`:''}</span><input id=year-prop-id aria-label="Origin year; negative values are BCE" name=year value="${esc(it.year??'')}" type=number step=1 inputmode=decimal></div></div>
+  <div class=combo><span>Artists</span><select id=artists-prop-id multiple aria-label="Artists"></select><div id=artist-chips class=artist-chips></div></div>
+  <div class="pr c4">${f('started','Started',dmy(it.started))}${f('latest','Latest',dmy(it.latest))}${f('finished','Finished',dmy(it.finished))}${f('reminder','Reminder',dmy(it.reminder))}</div>
   <div class="pr c4">${num('increment','Increment','cm')}${num('cumulative','Cumulative','cm')}${num('total','Total','c')}<span></span></div>
   <div class=pr>${tg('active','active-prop-id')}${tg('potential','potential-prop-id')}</div>
-  <div class="pr c4">${tg('consumable','consumable-prop-id')}${tg('measurable','measurable-id')}<span></span><span></span></div></section>
- <section class=pane id=action-pane><h4>Actions</h4><p>${act('save','Save Changes','value=save')}${id?act('finish','Finish','value=finish')+(it.can_reclose?act('reclose','Reclose','value=reclose'):act('reopen','Reopen','value=reopen'))+act('delete','Delete','value=del formnovalidate')+act('kick','Kick the Can','type=button'):''}${act('close','Close','value=x formnovalidate')}</p>
+  <div class=pr>${tg('consumable','consumable-prop-id')}${tg('measurable','measurable-id')}<span></span><span></span></div></section>
+ <section class=pane id=action-pane><p>${act('save','Save Changes','value=save')}${id?act('finish','Finish','value=finish')+(it.can_reclose?act('reclose','Reclose','value=reclose'):act('reopen','Reopen','value=reopen'))+act('delete','Delete','value=del formnovalidate')+act('kick','Kick the Can','type=button'):''}${act('close','Close','value=x formnovalidate')}</p>
   ${id?`<p>${act('breakup','Break up\u2026','type=button')}${act('franchise','Make franchise &amp; series','type=button'+(it.franchise_id||it.series_id?' disabled title="Already in a franchise or series"':''))}</p><p id=bu hidden>Break into <input id=bun type=number min=2 max=100 value=2 style="width:4.5em"> <select id=buw>${bw.map(w=>`<option>${w}</option>`).join('')}</select> ${act('breakup-go','Break up','type=button')}<br><small>Keeps the name ("${esc(it.name)} ${bw[0]} 1"\u2026), franchise and series.</small></p>`:''}</section>
- ${id?'<section class=pane id=events-pane><h4>Events</h4><div class=note><input id="note-id" maxlength=140 placeholder="Add a note (140 max)"><button id="btn-note" value=note>Add</button></div><div id="events-id" class=events></div></section>':''}</form>`;
+ ${id?'<section class=pane id=events-pane><div class=note><input id="note-id" maxlength=140 placeholder="Add a note (140 max)"><button id="btn-note" value=note>Add</button></div><div id="events-id" class=events></div></section>':''}</form>`;
  closeOnBackdrop(d);d.showModal();
  if(id)loadEv(id,null);if(id)coverUI($('#cov'),'item',id);
- d.querySelectorAll('[data-go]').forEach(b=>b.onclick=async()=>{const k=b.dataset.go;
+ d.querySelectorAll('[data-go]').forEach(b=>b.onclick=async()=>{if(!confirmDiscardForAction())return;const k=b.dataset.go;
   if(k!='series'&&!nv[k]){const name=prompt(`Add a new item as the ${k} item in "${nv.series_name}". Name:`,nv.suggest?.[k]||'');if(name===null)return;
    try{const n=await api(`items/${id}/adjacent`,'POST',{direction:k,name});toast('Item added to the series');d.close();reload();edit(n.item_id,s,reload)}catch(x){toast(x.message)}return}
   d.close();k=='series'?collEdit(nv.series_id,'series',reload):edit(nv[k].item_id,s,reload)});
- const kc=$('#act-kick');if(kc)kc.onclick=async()=>{try{const r=await api(`items/${id}/kick-the-can`,'POST');toast(`Kicked the can: reminder ${ts(r.reminder).slice(0,10)}`);d.close();reload()}catch(x){toast(x.message)}};
+ const kc=$('#act-kick');if(kc)kc.onclick=async()=>{if(!confirmDiscardForAction())return;try{const r=await api(`items/${id}/kick-the-can`,'POST');toast(`Kicked the can: reminder ${ts(r.reminder).slice(0,10)}`);d.close();reload()}catch(x){toast(x.message)}};
  const bub=$('#act-breakup');if(bub){bub.onclick=()=>$('#bu').hidden=!$('#bu').hidden;
-  $('#act-breakup-go').onclick=async()=>{const n=+$('#bun').value,w=$('#buw').value;if(!confirm(`Break "${it.name}" into ${n} items (${w} 1\u2013${n})?`))return;try{await api(`items/${id}/break-up`,'POST',{count:n,word:w});toast(`Broken up into ${n}`);d.close();reload()}catch(x){toast(x.message)}};
-  const mf=$('#act-franchise');if(mf)mf.onclick=async()=>{if(!confirm(`Make a franchise and series named after "${it.name}"?`))return;try{await api(`items/${id}/make-franchise`,'POST');toast('Franchise and series created');d.close();reload()}catch(x){toast(x.message)}}}
+  $('#act-breakup-go').onclick=async()=>{if(!confirmDiscardForAction())return;const n=+$('#bun').value,w=$('#buw').value;if(!confirm(`Break "${it.name}" into ${n} items (${w} 1\u2013${n})?`))return;try{await api(`items/${id}/break-up`,'POST',{count:n,word:w});toast(`Broken up into ${n}`);d.close();reload()}catch(x){toast(x.message)}};
+  const mf=$('#act-franchise');if(mf)mf.onclick=async()=>{if(!confirmDiscardForAction())return;if(!confirm(`Make a franchise and series named after "${it.name}"?`))return;try{await api(`items/${id}/make-franchise`,'POST');toast('Franchise and series created');d.close();reload()}catch(x){toast(x.message)}}}
  const vis=()=>{const F=d.querySelector('form'),c=F.consumable.checked,m=F.measurable.checked;d.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s=='cm'?!(c||m):!c)};
  d.querySelectorAll('[name=consumable],[name=measurable]').forEach(x=>x.onchange=vis);vis();
  const nt=$('#note-id');if(nt)nt.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nt.nextElementSibling.click()}};
@@ -2223,10 +2553,53 @@ async function edit(id,s,reload,subtypeId=null){const T=await api('types');const
   series.clear(true);series.clearOptions();v?series.enable():series.disable();if(!v)return;const list=await api('series?franchise_id='+v);if(franchise.getValue()==v)series.addOptions(pairs(list,'series_id'))}});
  if(!franchise.getValue())series.disable();
  const subtype=pick('subtype',pairs(sub,'subtype_id'));if(!it.type_id)subtype.disable();
+ d._itemPickers={franchise,series,subtype};
+ const presetArtistOptions=!id&&!draft&&presets?.artistIds?.length?(await allArtists()).filter(a=>presets.artistIds.includes(String(a.artist_id??a.id))).map(a=>({value:String(a.artist_id??a.id),text:a.name,color:a.color})):[];
+ const artistOptions=[...(it.artists||[]).map(a=>({value:String(a.artist_id??a.id),text:a.name,color:a.color})),...presetArtistOptions,...(draft?.artist_options||[])];
+ const selectedArtists=(it.direct_artist_ids||it.artist_ids||artistOptions.map(a=>a.value)).map(String);
+ const artistPicker=new TomSelect($('#artists-prop-id'),{options:artistOptions,items:selectedArtists,maxOptions:30,placeholder:'Search artists…',plugins:['remove_button'],valueField:'value',labelField:'text',searchField:'text',loadThrottle:250,shouldLoad:q=>q.length>0,load:async(q,done)=>{try{const r=await api(`artists?q=${encodeURIComponent(q)}&page=1&per_page=30`);done((r.items||[]).map(a=>({value:String(a.artist_id??a.id),text:a.name,color:a.color})))}catch{done()}},render:{option:(item,escape)=>`<div>${escape(item.text||'')}</div>`,no_results:(data,escape)=>`<div class=no-results>No results found. <button type=button class=artist-create-result>Add “${escape(data.input)}”</button></div>`}});
+ applyArtistChipColors(artistPicker);
+ d._artistPicker=artistPicker;
+ const showArtistChips=()=>{$('#artist-chips').innerHTML=(d._stagedArtistNames||[]).map((name,index)=>`<span class=artist-pending-chip>${esc(name)} (pending)<button type=button data-stage-remove="${index}" aria-label="Remove pending artist ${esc(name)}">×</button></span>`).join('')};
+ const openArtistCard=artistId=>{const saved=preserveItemDraft(d);d.close();artistCardOpen(artistId,itemDraftReturn(id,s,reload,subtypeId,saved))};
+ const bindArtistCards=()=>artistPicker.control.querySelectorAll('.item[data-value]:not([data-artist-card-bound])').forEach(chip=>{
+  chip.dataset.artistCardBound='true';const open=()=>openArtistCard(chip.dataset.value);
+  chip.oncontextmenu=e=>{e.preventDefault();open()};bindLongPress(chip,open);
+ });
+ d._stagedArtistNames=[...(draft?.artist_names_to_create||[])];
+ const renderArtistChips=()=>{showArtistChips();bindArtistCards()};
+ artistPicker.on('item_add',renderArtistChips);artistPicker.on('item_remove',renderArtistChips);renderArtistChips();
+ $('#artist-chips').onclick=e=>{const remove=e.target.closest('[data-stage-remove]');if(remove){d._stagedArtistNames.splice(Number(remove.dataset.stageRemove),1);renderArtistChips()}};
+ const addArtistCard=query=>{
+  const saved=preserveItemDraft(d),openArtistEditor=()=>{
+   if(id)artistEdit(null,()=>{},artist=>{
+    const artistId=String(artist.artist_id??artist.id),next={...saved,artist_ids:[...(saved.artist_ids||[]),artistId],artist_options:[...(saved.artist_options||[]),{value:artistId,text:artist.name,color:artist.color}]};
+    const baseline=JSON.parse(next._initialItemDraft);baseline.artist_ids=next.artist_ids;baseline.artist_options=next.artist_options;next._initialItemDraft=JSON.stringify(baseline);
+    edit(id,s,reload,subtypeId,next);
+   },{initialName:query,itemId:id,onCancel:()=>edit(id,s,reload,subtypeId,saved)});
+   else artistEdit(null,()=>{},artist=>{edit(id,s,reload,subtypeId,{...saved,artist_names_to_create:[...(saved.artist_names_to_create||[]),artist.name]})},{stageOnly:true,initialName:query,onCancel:()=>edit(id,s,reload,subtypeId,saved)});
+  };
+  d.addEventListener('close',openArtistEditor,{once:true});d.close();
+ };
+ artistPicker.dropdown_content.addEventListener('mousedown',e=>{if(e.target.closest('.artist-create-result'))e.preventDefault()});
+ artistPicker.dropdown_content.addEventListener('click',e=>{if(!e.target.closest('.artist-create-result'))return;e.preventDefault();e.stopPropagation();const query=artistPicker.control_input.value.trim();if(query)addArtistCard(query)});
+ if(draft){
+  Object.entries(draft).forEach(([key,value])=>{if(key==='_initialItemDraft'||key==='_artistQuery'||key==='artist_ids'||key==='artist_options'||key==='artist_names_to_create'||['franchise_id','series_id','subtype_id'].includes(key))return;const el=d.querySelector('#'+CSS.escape(key));if(el){if(el.type==='checkbox'){el.checked=!!value;el.parentNode.classList.toggle('is-on',el.checked);el.parentNode.classList.toggle('is-off',!el.checked)}else el.value=value??''}});
+  [['franchise_id',franchise],['series_id',series],['subtype_id',subtype]].forEach(([key,picker])=>{if(draft[key]!==undefined)picker.setValue(draft[key]||'',true)});
+  artistPicker.setValue((draft.artist_ids||selectedArtists).map(String),true);artistPicker.control_input.value=draft._artistQuery||'';renderArtistChips();
+ }
  const pickers=['started','latest','finished','reminder'].map(k=>flatpickr($(`#${k}-prop-id`),{dateFormat:'d-m-Y',allowInput:true,static:true,disableMobile:true}));
- d.addEventListener('close',()=>pickers.forEach(x=>x.destroy()),{once:true});
- d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
-  const body={};new FormData(e.target).forEach((v,k)=>body[k]=v===''?null:v);if(!('series_id' in body))body.series_id=null;
+ const yearInput=$('#year-prop-id'),yearLabel=$('#year-label'),updateYearLabel=()=>{const year=Number(yearInput.value);yearLabel.textContent=`Origin year${yearInput.value!==''&&year<0?` (${Math.abs(year)} BCE)`:''}`};
+ yearInput.oninput=updateYearLabel;updateYearLabel();
+ const itemForm=d.querySelector('form'),currentItemDraft=JSON.stringify(captureItemDraft(d));
+ d._initialItemDraft=draft?draft._initialItemDraft||currentItemDraft:currentItemDraft;
+ const isItemDirty=()=>JSON.stringify(captureItemDraft(d))!==d._initialItemDraft;
+ const confirmDiscardForAction=()=>!isItemDirty()||confirm('Discard unsaved item changes and continue?');
+ d._beforeClose=()=>!isItemDirty()||confirm('Discard unsaved item changes?');
+ d.addEventListener('close',()=>{pickers.forEach(x=>x.destroy());d._beforeClose=null},{once:true});
+ itemForm.onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){if(!d._beforeClose||d._beforeClose())d.close();return}
+  if(a!=='save'&&a!=='note'&&!confirmDiscardForAction())return;
+  const body={};new FormData(e.target).forEach((v,k)=>body[k]=v===''?null:v);body.artist_ids=artistPicker.getValue().map(String);body.artist_names_to_create=[...(d._stagedArtistNames||[])];body.year=body.year==null||body.year===''?null:+body.year;if(!('series_id' in body))body.series_id=null;
   ['franchise_id','subtype_id'].forEach(k=>body[k]=body[k]||null);
   ['active','potential','consumable','measurable'].forEach(k=>body[k]=e.target[k].checked?1:0);
   ['increment','cumulative','total'].forEach(k=>body[k]=body[k]==null?null:+body[k]);delete body.nt;
@@ -2235,7 +2608,7 @@ async function edit(id,s,reload,subtypeId=null){const T=await api('types');const
    if(r.next_item_id&&confirm('Open the next item?')){d.close();reload();return edit(r.next_item_id,s,reload)}
    if(!r.next_item_id&&confirm(`Is there another after this? Create "${r.suggested_name}"?`)){const n=await api(`items/${id}/continue`,'POST');d.close();reload();return edit(n.item_id,s,reload)}}
    else if(a=='reopen'||a=='reclose')await api(`items/${id}/${a}`,'POST');
-   else if(a=='del'&&confirm('Delete?'))await api('items/'+id,'DELETE');
+   else if(a=='del'){if(!confirm('Delete?'))return;await api('items/'+id,'DELETE')}
    else if(a=='note'){await api(`items/${id}/notes`,'POST',{note:$('#note-id').value});e.preventDefault();loadEv(id,null);$('#note-id').value='';return}
   }catch(x){e.preventDefault();toast(x.message);return}d.close();reload()}}
 async function toolEdit(id,it,T,reload){const d=$('#dlg'),sub=T.subtypes.filter(x=>x.type_id==it.type_id);
@@ -2256,26 +2629,87 @@ const ts=d=>d?dayjs(new Date(d)).format('YYYY-MM-DD HH:mm:ss'):'';
 async function loadEv(id,before){const ev=await api(`items/${id}/events?limit=10`+(before?'&before='+before:''));
  $('#events-id').innerHTML=ev.map(e=>`<div><small>${ts(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
 const COLL={franchises:'franchise',series:'series'};
+function artistCard(it,reload){
+ const roles=(it.roles||[]).map(role=>`<small class=artist-role>${esc(role)}</small>`).join('');
+ const c=document.createElement('div');c.className='card';c.innerHTML=`${it.cover?`<img loading=lazy decoding=async src="/images/${esc(it.cover)}" alt="">`:''}<span class=t>${esc(it.name||'(unnamed artist)')}</span>${roles?`<div class=artist-role-list>${roles}</div>`:''}`;
+ c.onclick=()=>artistCardOpen(it.artist_id??it.id);c.oncontextmenu=e=>{e.preventDefault();artistEdit(it.artist_id??it.id,reload)};return c;
+}
+const ARTIST_ROLES=['Actor', 'Animator', 'Author', 'Comedian', 'Comic artist', 'Creator', 'Developer', 'Director', 'Editor', 'Illustrator', 'Mangaka', 'Musician', 'Painter', 'Playwright', 'Poet', 'Showrunner', 'Writer', 'Animation Studio', 'Development Studio', 'Production Studio', 'Publishing Studio'];
+async function artistEdit(id,reload=()=>{},afterSave=null,options={}){
+ const d=$('#dlg');let it;
+ try{it=id?await api(`artists/${id}`):{name:''}}catch(error){toast(error.message);options.onCancel?.();return}
+ let completed=false;
+ const coverMarkup=id?'<section id=cov class=pane><hr></section>':'';
+ const rolesMarkup=options.stageOnly?'':`<label>Roles<select name=roles multiple aria-label="Artist roles">${ARTIST_ROLES.map(role=>`<option value="${esc(role)}" ${(it.roles||[]).includes(role)?'selected':''}>${esc(role)}</option>`).join('')}</select></label>`;
+ const colorMarkup=options.stageOnly?'':`<div class=artist-color-picker><label><input type=checkbox name=use_color ${it.color?'checked':''}> Custom chip color</label><label>Color<input type=color name=color value="${esc(it.color||'#808080')}" ${it.color?'':'disabled'}></label></div>`;
+ d.innerHTML=`<form method=dialog><h3>${options.stageOnly?'Add artist to item':id?'Edit':'Create'} artist</h3>${coverMarkup}<label>Name<input name=name required maxlength=200 value="${esc(options.initialName??it.name)}"></label>${rolesMarkup}${colorMarkup}<p><button value=save>${options.stageOnly?'Stage artist name':'Save artist'}</button>${id?' <button value=delete>Delete artist</button>':''} <button value=close formnovalidate>Close</button></p></form>`;
+ closeOnBackdrop(d);d.showModal();if(id)coverUI($('#cov'),'artist',id);
+ const rolePicker=options.stageOnly?null:new TomSelect(d.querySelector('[name=roles]'),{plugins:['remove_button'],maxOptions:null,maxItems:null,placeholder:'Search roles…',closeAfterSelect:true,create:false});
+ if(rolePicker)d.addEventListener('close',()=>rolePicker.destroy(),{once:true});
+ const colorEnabled=d.querySelector('[name=use_color]'),colorInput=d.querySelector('[name=color]');
+ if(colorEnabled)colorEnabled.onchange=()=>colorInput.disabled=!colorEnabled.checked;
+ if(options.onCancel)d.addEventListener('close',()=>{if(!completed)options.onCancel()},{once:true});
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const action=e.submitter?.value;if(action==='close'||!action){d.close();return}
+  try{
+   if(action==='delete'){if(!confirm(`Delete artist "${it.name}"?`))return;await api(`artists/${id}`,'DELETE');artistCache=null;completed=true;toast('Artist deleted');d.close();reload();return}
+   const body={name:new FormData(e.target).get('name').trim()};if(!body.name){toast('Artist name is required');return}
+   if(options.stageOnly){completed=true;d.close();if(afterSave)afterSave(body);return}
+   if(rolePicker)body.roles=rolePicker.getValue();
+   body.color=colorEnabled.checked?colorInput.value:null;
+   const saved=id?await api(`artists/${id}`,'PATCH',body):await api('artists','POST',options.itemId?{...body,item_id:options.itemId}:body);artistCache=null;
+   completed=true;toast(id?'Artist saved':'Artist created');d.close();reload();if(afterSave)afterSave(saved||{...body,artist_id:id});
+  }catch(error){toast(error.message)}
+ };
+}
+async function artistCardOpen(id,returnToItem=null){
+ const d=$('#dlg'),requestId=(d._artistRequest||0)+1;d._artistRequest=requestId;
+ let a;try{a=await api(`artists/${id}`)}catch(error){toast(error.message);if(returnToItem)returnToItem();return}
+ if(d._artistRequest!==requestId){if(returnToItem)returnToItem();return}
+ const backlinks=a.backlinks||[],items=await Promise.all(backlinks.map(async b=>{try{return await api(`items/${b.item_id}`)}catch{return b}}));
+ const roles=(a.roles||[]).map(role=>`<small class=artist-role>${esc(role)}</small>`).join('');
+ d.innerHTML=`<section class=pane><h3>${esc(a.name||'(unnamed artist)')}</h3>${roles?`<div class=artist-role-list>${roles}</div>`:''}<div id=artist-cover></div><p><button type=button id=artist-edit>Edit artist</button> <button type=button id=artist-close>Close</button></p><h4>Items (${backlinks.length})</h4><div class=artist-cover-grid>${items.map(it=>it.cover?`<img loading=lazy decoding=async src="/images/${esc(it.cover)}" alt="${esc(it.name||'Item cover')}" title="${esc(it.name||'')}">`:'').join('')}</div><div class=artist-backlinks>${backlinks.length?backlinks.map(b=>`<a href="#" class=artist-backlink data-item-id="${esc(b.item_id)}">${esc(b.name||'(unnamed item)')}</a>`).join(''):'No linked items yet.'}</div></section>`;
+ d._artistReturn=returnToItem;closeOnBackdrop(d);d.showModal();
+ d.querySelector('#artist-close').onclick=()=>d.close();
+ d.querySelector('#artist-edit').onclick=()=>{d._artistReturn=null;d.close();artistEdit(id,()=>{},saved=>artistCardOpen(saved.artist_id??id,returnToItem),{onCancel:()=>artistCardOpen(id,returnToItem)})};
+ d.querySelectorAll('.artist-backlink').forEach(button=>button.onclick=async e=>{e.preventDefault();const itemId=button.dataset.itemId;const item=items.find(x=>String(x.item_id)===String(itemId));if(!item||!confirmDiscardPreservedItemDraft(returnToItem))return;d._artistReturn=null;d.close();try{const T=await api('types'),kind=T.types.find(t=>t.type_id==item.type_id)?.name||'all';edit(itemId,kind,()=>renderMain())}catch(error){toast(error.message)}});
+ if(returnToItem)d.addEventListener('close',()=>{const callback=d._artistReturn;d._artistReturn=null;if(callback)callback()},{once:true});
+ if(a.cover||a.cover_full){const box=d.querySelector('#artist-cover');box.innerHTML=`<img class=cover loading=lazy decoding=async src="/images/${esc(a.cover||a.cover_full)}" alt="${esc(a.name)} cover">`}
+}
 async function coverUI(box,kind,id){const c=await api(`cover/${kind}/${id}`);
- box.querySelector('.body')?.remove();const h=box.querySelector(':scope>hr');
+ const previous=box.querySelector('.body');previous?._fitObserver?.disconnect();previous?.remove();const h=box.querySelector(':scope>hr');
  const w=document.createElement('div');w.className='body';
- w.innerHTML=(c.cover?`<img class=cover loading="lazy" decoding="async" src="/images/${esc(c.cover)}" alt="Cover preview" style="max-width:min(100%,300px);max-height:300px;object-fit:contain">${c.from!=kind?`<small>Inherited from ${esc(c.from)}</small>`:''}`:'')+`<div class=r2><input id="imageurl-id" placeholder="Image URL"><button id="btn-fetch" type="button">Fetch</button></div><div class=r3><input type="file" id="imagefile-id" accept="image/*"><button id="btn-remove" type="button">Remove</button>${c.cover?`<a class=original-tag target="_blank" href="/images/${esc(c.original)}">Original</a>`:''}</div>`;
+ w.innerHTML=(c.cover?`<div class=cover-preview><img class=cover loading="lazy" decoding="async" src="/images/${esc(c.cover)}" alt="Cover preview">${c.from!=kind?`<small>Inherited from ${esc(c.from)}</small>`:''}</div>`:'')+`<div class=cover-controls><input id="imageurl-id" placeholder="Image URL"><button id="btn-fetch" type="button">Fetch</button><label class=cover-file-picker><span>Choose file</span><input type="file" id="imagefile-id" accept="image/*" aria-label="Choose file"></label><button id="btn-remove" type="button">Remove</button>${c.cover?`<a class=original-tag target="_blank" href="/images/${esc(c.original)}">Original</a>`:''}</div>`;
  box.insertBefore(w,h);
+ const fitControlText=()=>w.querySelectorAll('.cover-controls button,.cover-controls a,.cover-file-picker span').forEach(control=>{
+  control.style.fontSize='';let size=parseFloat(getComputedStyle(control).fontSize);
+  while(size>8&&control.scrollWidth>control.clientWidth)control.style.fontSize=(--size)+'px';
+ });
+ w._fitObserver=new ResizeObserver(fitControlText);w._fitObserver.observe(w);requestAnimationFrame(fitControlText);
  const go=async p=>{try{await p;toast('Cover updated');coverUI(box,kind,id)}catch(x){toast(x.message)}};
  box.querySelector('#btn-fetch').onclick=()=>go(api(`cover/${kind}/${id}/url`,'POST',{url:box.querySelector('#imageurl-id').value}));
- box.querySelector('#imagefile-id').onchange=e=>{const fd=new FormData();fd.append('file',e.target.files[0]);go(fetch(`/api/cover/${kind}/${id}/upload`,{method:'POST',body:fd}).then(r=>{if(!r.ok)throw new Error('Upload failed')}))};
+ box.querySelector('#imagefile-id').onchange=e=>{const file=e.target.files[0];if(!file)return;box.querySelector('.cover-file-picker span').textContent=file.name;fitControlText();const fd=new FormData();fd.append('file',file);go(fetch(`/api/cover/${kind}/${id}/upload`,{method:'POST',body:fd}).then(r=>{if(!r.ok)throw new Error('Upload failed')}))};
  box.querySelector('#btn-remove').onclick=()=>go(api(`cover/${kind}/${id}`,'DELETE'))}
 function collCard(it,kind,reload){const sk=kind=='franchise'?'franchises':'series',o=appState.sections[sk]?.card||{strip:true,props:['cover','started','latest']},profile=cardProfile(sk,it,o),on=k=>profile.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
  c.innerHTML=`${on('cover')&&it.cover?`<img loading="lazy" decoding="async" src="/images/${esc((appState.sections[sk]?.size>500&&it.cover_full)||it.cover)}" alt="">`:''}${profile.hide_name===true?'':`<span class=t>${esc(it.name)}</span>`}${on('started')&&it.started?`<small>Started ${fmt(it.started)}</small>`:''}${on('latest')&&it.latest?`<small>Latest ${fmt(it.latest)}</small>`:''}`;
  const open=()=>collEdit(it[kind+'_id'],kind,reload),wasLongPressed=bindLongPress(c,open);
  c.onclick=()=>{if(!wasLongPressed())runPress(it,kind=='franchise'?'franchises':'series',c,reload,kind)};
  c.oncontextmenu=e=>{e.preventDefault();open()};return c}
-async function collEdit(id,kind,reload){const d=$('#dlg');const it=id?await api(`collections/${kind}/${id}`):{name:''};const frs=kind=='series'?await api('franchises'):[];
+async function collEdit(id,kind,reload){const d=$('#dlg');const it=id?await api(`collections/${kind}/${id}`):{name:'',artist_ids:[],effective_artist_names:[]};const frs=kind=='series'?await api('franchises'):[],artistList=await allArtists();
+ const artistOptions=artistList.map(artist=>({value:String(artist.artist_id??artist.id),text:artist.name,color:artist.color}));
+ const groupArtistNote=kind==='series'
+  ?`Inheriting from Franchise: ${(it.inherited_artist_names||[]).join(', ')||'no artists assigned'}. Choose Artists to override; leave empty to keep inheriting.`
+  :'Series inherit these Artists unless a Series or Item has its own Artists.';
  d.innerHTML=`<form method=dialog><h3>${id?'Edit':'New'} ${kind}</h3>${id?'<section id=cov class=pane></section>':''}<label>Name<input name=name value="${esc(it.name)}"></label>
  ${kind=='franchise'?`<label><input type=checkbox name=finalized ${it.finalized?'checked':''}> Finalized</label>`:`<label>Franchise<select name=franchise_id>${frs.map(f=>`<option value="${f.franchise_id}" ${f.franchise_id==it.franchise_id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>${it.franchise_id?`<p style="text-align:left;margin:0 0 6px">Open franchise: <a href="#" data-gofr>${esc(it.franchise_name||'')}</a></p>`:''}`}
+ <label>Artists<select id=collection-artists multiple aria-label="${kind} artists">${artistList.map(artist=>`<option value="${esc(artist.artist_id??artist.id)}" ${(it.artist_ids||[]).map(String).includes(String(artist.artist_id??artist.id))?'selected':''}>${esc(artist.name)}</option>`).join('')}</select></label><p class=note>${esc(groupArtistNote)}</p>
  <p><button value=save>Save Changes</button>${id?'<button value=del>Delete</button>':''}<button value=x>Close</button></p>
  ${id?`<h4>${kind=='franchise'?'Series':'Items, in order'}</h4>`+'<div id=ord>'+it.backlinks.map((b,i)=>kind=='series'?`<div data-id="${b.item_id}" style="text-align:left"><span class=drag title="Drag to reorder">☰</span> ${b.cover?`<img loading="lazy" decoding="async" src="/images/${esc(b.cover)}" style="height:36px;vertical-align:middle"> `:''}<a href="#" data-open="${b.item_id}">${esc(b.name)}</a> ${b.has_cover?`<button type=button data-pf="${b.item_id}">Use as series cover</button>`:''}</div>`:`<div style="text-align:left">${b.cover?`<img loading="lazy" decoding="async" src="/images/${esc(b.cover)}" style="height:36px;vertical-align:middle"> `:''}<small><a href="#" data-gs="${b.series_id}">${esc(b.name)}</a></small> ${b.has_cover?`<button type=button data-pf="${b.series_id}">Use as franchise cover</button>`:''}</div>`).join('')+'</div>':''}</form>`;
  closeOnBackdrop(d);d.showModal();if(id)coverUI($('#cov'),kind,id);
+ const artistPicker=new TomSelect($('#collection-artists'),{options:artistOptions,items:(it.artist_ids||[]).map(String),maxOptions:null,placeholder:'Search artists…',plugins:['remove_button'],valueField:'value',labelField:'text',searchField:'text',create:false});
+ applyArtistChipColors(artistPicker);
+ const artistNote=d.querySelector('.note'),refreshArtistNote=()=>{if(kind==='series')artistNote.textContent=artistPicker.getValue().length?'These Series Artists override the Franchise. Items inherit them unless they have their own Artists.':groupArtistNote};
+ artistPicker.on('change',refreshArtistNote);refreshArtistNote();
+ d.addEventListener('close',()=>artistPicker.destroy(),{once:true});
  if(kind=='series'&&id){const orderList=$('#ord');const sorter=Sortable.create(orderList,{handle:'.drag',animation:150,onEnd:async()=>{const ids=[...orderList.children].map(r=>it.backlinks.find(x=>String(x.item_id)===r.dataset.id)?.item_id).filter(x=>x!=null);try{await api(`series/${id}/order`,'PUT',{item_ids:ids});const byId=new Map(it.backlinks.map(x=>[String(x.item_id),x]));it.backlinks=ids.map(x=>byId.get(String(x))).filter(Boolean)}catch(x){toast(x.message);const oldOrder=new Map(it.backlinks.map((x,i)=>[String(x.item_id),i]));[...orderList.children].sort((a,b)=>(oldOrder.get(a.dataset.id)??0)-(oldOrder.get(b.dataset.id)??0)).forEach(node=>orderList.append(node))}}});
  d.addEventListener('close',()=>sorter.destroy(),{once:true});
   d.querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();d.close();edit(a.dataset.open,'all',reload)});
@@ -2284,7 +2718,7 @@ async function collEdit(id,kind,reload){const d=$('#dlg');const it=id?await api(
  if(kind=='franchise'&&id)d.querySelectorAll('[data-gs]').forEach(a=>a.onclick=e=>{e.preventDefault();d.close();collEdit(a.dataset.gs,'series',reload)});
  if(kind=='series'&&id){const g=d.querySelector('[data-gofr]');if(g)g.onclick=e=>{e.preventDefault();d.close();collEdit(it.franchise_id,'franchise',reload)}}
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const a=e.submitter?.value;if(a=='x'||!a){d.close();return}
-  const fd=new FormData(e.target),body={name:fd.get('name')};kind=='franchise'?body.finalized=fd.has('finalized')?1:0:body.franchise_id=fd.get('franchise_id');
+  const fd=new FormData(e.target),body={name:fd.get('name'),artist_ids:artistPicker.getValue().map(String)};kind=='franchise'?body.finalized=fd.has('finalized')?1:0:body.franchise_id=fd.get('franchise_id');
   try{if(a=='save')await api(id?`collections/${kind}/${id}`:`collections/${kind}`,id?'PATCH':'POST',body);else if(a=='del'&&confirm('Delete?'))await api(`collections/${kind}/${id}`,'DELETE');d.close();reload()}catch(x){toast(x.message)}}}
 function stripColor(cfg,status){const style=STRIP_STATUS_STYLES[status];return style&&(cfg[STRIP_COLOR_KEYS[status]]||style.legacyKey&&cfg[style.legacyKey]||style.defaultColor)}
 function applyColors(cfg){for(const status of STRIP_STATUS_ORDER)document.documentElement.style.setProperty(`--strip-${status.replace('_','-')}`,stripColor(cfg,status))}
@@ -2329,30 +2763,83 @@ function wireStripSectionEditor(root,section,override,globalStatus,onSaved=()=>{
 }
 async function viewEdit(s,n,reload){
  const view=sectionType(s),viewUrl=`views/${encodeURIComponent(view)}/${n}`;
- const [M,V,cfg]=await Promise.all([api('query-meta'),api(viewUrl),COLL[s]?Promise.resolve({}):api('config')]);
+ const [M,V,cfg,T]=await Promise.all([api('query-meta'),api(viewUrl),COLL[s]?Promise.resolve({}):api('config'),api('types')]);
  let sectionOverride=cfg[`strip_status:${view}`]||{};
  const globalStatus=cfg['strip_status:global']||{in_progress_weeks:2,lapsed_months:3,disabled:[]};
+ M.fields.year??='year';M.fields.artist??='artist';M.ops.year=['is','range','outside','empty','not_empty'];M.ops.artist=['show','hide','empty','not_empty'];
+ if(s==='series'){M.fields={name:'text',franchise:'select'};M.ops={text:['empty','not_empty'],select:['show','hide','empty','not_empty']}}
+ if(!COLL[s]){
+  const type=T.types.find(t=>t.name===view);
+  if(type)M.options.subtype=T.subtypes.filter(x=>x.type_id===type.type_id).map(x=>x.name);
+ }
+ const artistFilterOptions=COLL[s]?[]:(await allArtists()).map(a=>({value:String(a.artist_id??a.id),text:a.name,color:a.color}));
  const d=$('#dlg'),sp={sorts:V.sorts,filter:V.filter,press:V.press,card:V.card,card_size:Object.values(CARD_SIZES).includes(V.card_size)?V.card_size:null},keys=Object.keys(M.fields);
  const opt=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('');
+ let filterPickers=[],seriesFilterPickers=[],franchiseList,seriesRefreshRequest=0;
+ const destroyFilterPickers=()=>{seriesRefreshRequest++;filterPickers.forEach(picker=>picker.destroy());filterPickers=[];seriesFilterPickers=[]};
+ const selectedFranchiseValues=()=>{
+  const values=[];
+  const visit=node=>{if(Array.isArray(node.children))node.children.forEach(visit);else if(node.field==='franchise'&&node.op==='show')values.push(...(node.value||[]).map(String))};
+  visit(sp.filter);return [...new Set(values)];
+ };
+ const refreshSeriesFilterOptions=async pruneInvalid=>{
+  const request=++seriesRefreshRequest,franchiseValues=selectedFranchiseValues();
+  try{
+   let names=M.options.series||[];
+   if(franchiseValues.length){
+    franchiseList??=await api('franchises');
+    const franchiseIds=franchiseList.filter(franchise=>franchiseValues.includes(franchise.name)||franchiseValues.includes(String(franchise.franchise_id))).map(franchise=>franchise.franchise_id);
+    const groups=await Promise.all(franchiseIds.map(franchiseId=>api('series?franchise_id='+encodeURIComponent(franchiseId))));
+    names=[...new Set(groups.flatMap(group=>group.map(series=>series.name)))];
+   }
+   if(request!==seriesRefreshRequest)return;
+   const available=new Set(names.map(String));
+   seriesFilterPickers.forEach(({picker,condition})=>{
+    let selected=(condition.value||[]).map(String);
+    if(pruneInvalid&&franchiseValues.length){
+     selected=selected.filter(name=>available.has(name));condition.value=selected;
+    }
+    const options=names.map(name=>({value:String(name),text:String(name)}));
+    selected.filter(name=>!available.has(name)).forEach(name=>options.push({value:name,text:`${name} (outside selected franchises)`}));
+    picker.clear(true);picker.clearOptions();picker.addOptions(options);picker.setValue(selected,true);
+   });
+  }catch(error){toast(`Could not load Series for the selected Franchise: ${error.message}`)}
+ };
  const node=(g,parent)=>{const el=document.createElement('div');el.className=g.children?'grp':'cond';
   if(g.children){el.innerHTML=`<select>${opt(['and','or'],g.op)}</select> <button type=button class=ac>+ condition</button><button type=button class=ag>+ group</button>${parent?'<button type=button class=x>\u2715</button>':''}`;
    el.querySelector('select').onchange=e=>g.op=e.target.value;
    el.querySelector('.ac').onclick=()=>{g.children.push({field:'name',op:'not_empty'});draw()};
    el.querySelector('.ag').onclick=()=>{g.children.push({op:'and',children:[]});draw()};
    g.children.forEach(ch=>el.append(node(ch,g)))}
-  else{const k=M.fields[g.field];el.innerHTML=`<select class=f>${opt(keys,g.field)}</select><select class=o>${opt(M.ops[k],g.op)}</select><span class=v></span><button type=button class=x>\u2715</button>`;const v=el.querySelector('.v');
-   if(k=='select'&&['show','hide'].includes(g.op)){const sl=document.createElement('select');sl.multiple=true;sl.innerHTML=(M.options[g.field]||[]).map(o=>`<option ${(g.value||[]).includes(o)?'selected':''}>${esc(o)}</option>`).join('');sl.onchange=()=>g.value=[...sl.selectedOptions].map(o=>o.value);v.append(sl)}
+  else{const k=M.fields[g.field],ops=g.field==='year'?M.ops.year:g.field==='artist'?M.ops.artist:M.ops[k];el.innerHTML=`<select class=f>${opt(keys,g.field)}</select><select class=o>${opt(ops,g.op)}</select><span class=v></span><button type=button class=x>\u2715</button>`;const v=el.querySelector('.v');
+   if(g.field==='year'&&['is','range','outside'].includes(g.op)){
+    if(g.op==='is'){const input=document.createElement('input');input.type='number';input.step='1';input.placeholder='Year';input.value=g.value??'';input.oninput=()=>g.value=input.value===''?null:+input.value;v.append(input)}
+    else{const range=g.value||{from:'',to:''};v.innerHTML=`<input type=number step=1 placeholder="From" value="${esc(range.from??'')}"><input type=number step=1 placeholder="To" value="${esc(range.to??'')}">`;[...v.children].forEach((input,index)=>input.oninput=()=>{g.value={...g.value,[index?'to':'from']:input.value===''?null:+input.value}})}
+   }
+   if((g.field==='artist'||k==='select')&&['show','hide'].includes(g.op)){
+    const sl=document.createElement('select');sl.multiple=true;
+    const options=g.field==='artist'?artistFilterOptions:(M.options[g.field]||[]).map(text=>({value:text,text}));
+    const selected=(g.value||[]).map(String);
+    sl.innerHTML=options.map(option=>`<option value="${esc(option.value)}" ${selected.includes(String(option.value))?'selected':''}>${esc(option.text)}</option>`).join('');
+    v.append(sl);
+    const picker=new TomSelect(sl,{plugins:['remove_button'],maxOptions:null,placeholder:'Type to search and add…',searchField:['text']});
+    filterPickers.push(picker);
+    if(g.field==='series')seriesFilterPickers.push({picker,condition:g});
+    if(g.field==='artist')Object.entries(picker.options).forEach(([value,option])=>{option.color=artistFilterOptions.find(candidate=>candidate.value===value)?.color});
+    if(g.field==='artist')applyArtistChipColors(picker);
+    picker.on('change',()=>{g.value=picker.getValue();if(g.field==='franchise')refreshSeriesFilterOptions(true)});
+   }
    if(k=='date'&&['within','older'].includes(g.op)){g.value??={n:2,unit:'weeks'};v.innerHTML=`<input type=number min=0 style="width:4em" value=${Number(g.value.n)||0}><select>${opt(['days','weeks','months'],g.value.unit)}</select>`;v.children[0].oninput=e=>g.value.n=+e.target.value;v.children[1].onchange=e=>g.value.unit=e.target.value}
-   el.querySelector('.f').onchange=e=>{g.field=e.target.value;g.op=M.ops[M.fields[g.field]][0];g.value=null;draw()};
+   el.querySelector('.f').onchange=e=>{g.field=e.target.value;g.op=g.field==='year'?'is':g.field==='artist'?'show':M.ops[M.fields[g.field]][0];g.value=null;draw()};
    el.querySelector('.o').onchange=e=>{g.op=e.target.value;g.value=null;draw()}}
   const x=el.querySelector(':scope > .x');if(x)x.onclick=()=>{parent.children.splice(parent.children.indexOf(g),1);draw()};return el};
- const draw=()=>{d.innerHTML=`<form method=dialog><h3>Machinery \u2014 ${s}, view ${n}</h3><div ${COLL[s]?'hidden':''}><section class=pane><h4>Sort</h4><div id=so></div><button type=button id=as>+ sort</button></section><section><h4>Filter</h4><div id=fl></div></section></div>${!COLL[s]?`<section class=pane><h4>Strip status rules</h4><p>${view==='tools'?'Applies to all Tooling sections.':`Section: ${esc(view)}.`} <span id=strip-override-summary>${esc(stripOverrideSummary(sectionOverride))}</span></p><div id=strip-section-editor></div></section>`:''}<section class=pane><h4>Press actions</h4><div id=pa></div></section><section class=pane><h4>◉ Transparency${s==='daily'?' — Daily Cards':''}</h4><div id=cd></div></section><div class=bar style="align-items:center;display:grid;grid-template-columns:30% 60%;justify-content:center;gap:6px"><label for=cz>Card size limit:</label><select id=cz>${Object.entries(CARD_SIZES).map(([k,v])=>`<option value="${v==240?'':v}">${k} (${v}\u00d7${v})${v==240?', default':''}</option>`).join('')}</select></div><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
+ const draw=()=>{destroyFilterPickers();d.innerHTML=`<form method=dialog><h3>Machinery \u2014 ${s}, view ${n}</h3><div ${COLL[s]&&s!=='series'?'hidden':''}><section class=pane><h4>Sort</h4><div id=so></div><button type=button id=as>+ sort</button></section><section class=pane><h4>Filter</h4><div id=fl></div></section></div>${!COLL[s]?`<section class=pane><h4>Strip status rules</h4><p>${view==='tools'?'Applies to all Tooling sections.':`Section: ${esc(view)}.`} <span id=strip-override-summary>${esc(stripOverrideSummary(sectionOverride))}</span></p><div id=strip-section-editor></div></section>`:''}<section class=pane><h4>Press actions</h4><div id=pa></div></section><section class=pane><h4>◉ Transparency${s==='daily'?' — Daily Cards':''}</h4><div id=cd></div></section><div class=bar style="align-items:center;display:grid;grid-template-columns:30% 60%;justify-content:center;gap:6px"><label for=cz>Card size limit:</label><select id=cz>${Object.entries(CARD_SIZES).map(([k,v])=>`<option value="${v==240?'':v}">${k} (${v}\u00d7${v})${v==240?', default':''}</option>`).join('')}</select></div><p><button value=save>Save</button><button value=reset>Reset to default</button><button value=x>Close</button></p></form>`;
   if(!COLL[s])wireStripSectionEditor($('#strip-section-editor'),view,sectionOverride,globalStatus,next=>{sectionOverride=next;const summary=$('#strip-override-summary');if(summary)summary.textContent=stripOverrideSummary(next);reload()});
   const so=$('#so');so.innerHTML=sp.sorts.map((x,i)=>`<div class=cond><select data-i=${i} data-k=field>${opt(keys,x.field)}</select><select data-i=${i} data-k=dir>${opt(['asc','desc'],x.dir)}</select><select data-i=${i} data-k=nulls>${opt(['first','last'],x.nulls||'last')}</select><button type=button data-rm=${i}>\u2715</button></div>`).join('');
   so.onchange=e=>{if(e.target.dataset.k)sp.sorts[e.target.dataset.i][e.target.dataset.k]=e.target.value};
   so.onclick=e=>{if(e.target.dataset.rm!=null){sp.sorts.splice(+e.target.dataset.rm,1);draw()}};
   $('#as').onclick=()=>{if(sp.sorts.length<10){sp.sorts.push({field:'name',dir:'asc',nulls:'last'});draw()}else toast('At most 10 sort levels')};
-  $('#fl').append(node(sp.filter,null));
+  $('#fl').append(node(sp.filter,null));refreshSeriesFilterOptions(false);
   $('#pa').innerHTML=(COLL[s]?['confetti','noaction','google']:Object.keys(PRESS_LABELS)).map(k=>`<label><input type=checkbox data-p=${k} ${sp.press.includes(k)?'checked':''}> ${PRESS_LABELS[k]}</label>`).join('');
   $('#pa').onchange=e=>{const k=e.target.dataset.p;sp.press=sp.press.filter(x=>x!=k);if(e.target.checked)sp.press.push(k)};
   const cardKeys=Object.keys(CARD_LABELS);ensureProfiles(s,sp.card);let activeProfile=0;
@@ -2366,20 +2853,21 @@ async function viewEdit(s,n,reload){
    try{if(a=='save')await api(viewUrl,'PUT',sp);else if(!confirm('Reset this view to its default?'))return;else await api(viewUrl,'DELETE');d.close();
     if(sectionSubtype(s))Object.entries(appState.sections).forEach(([key,state])=>{if(key.startsWith(TOOLING_PREFIX))state.pv=null});else appState.sections[s].pv=null;
     reload();toast(a=='save'?'View saved':'View reset')}catch(x){toast(x.message)}}};
- draw();closeOnBackdrop(d);d.showModal()}
+ d.addEventListener('close',destroyFilterPickers,{once:true});draw();closeOnBackdrop(d);d.showModal()}
 async function renderSettings(m){const cfg=await api('config'),T=await api('types');
  m.innerHTML=`<h1>Settings</h1>
  <section class=pane><h4>Strip status colors</h4><div>${STRIP_STATUS_ORDER.map(status=>`${STRIP_STATUS_STYLES[status].label} <input type=color data-strip-color="${status}" value="${stripColor(cfg,status)}">`).join(' ')} <button id=cres>Reset colors</button></div></section>
  <section class=pane><h4>Strip status rules</h4><p>Statuses are evaluated in this order: Potential, Future, Finished, In Progress, Lapsed.</p><div id=strip-global></div><h4>Section overrides</h4><p>Open a section's Machinery menu to edit its overrides. The overview shows which settings differ from the global defaults.</p><div id=strip-section-overrides></div></section>
  <section class=pane><h4>Restore data</h4><div><p><button id=ez>Export everything (zip)</button></p><p>Import zip (replaces all data): <input type=file id=iz accept=".zip"></p></div></section>
- <section class=pane><h4>Mass insert items (CSV)</h4><div><p>Type for rows without a valid type: <select id=bt><option value="">\u2014 (my CSV has a type column)</option>${T.types.map(t=>`<option>${t.name}</option>`).join('')}</select></p><p>Insert CSV: <input type=file id=ib accept=".csv"></p></div></section>
- <section class=pane><h4>Mass update (CSV)</h4><div><p><b>1. Export</b> \u2014 update <select id=uk><option value=item>items</option><option value=franchise>franchises</option><option value=series>series</option></select></p>
- <p>Properties to update:</p><div id=up></div><p>Blank values leave properties unchanged. For series, enter a franchise name to reassign it; a blank franchise cell keeps the current association.</p>
+ <section class=pane><h4>Mass insert items</h4><div><p><button id=bi-template>Download CSV template</button></p><p>Type for rows without a valid type: <select id=bt><option value="">\u2014 (my CSV has a type column)</option>${T.types.map(t=>`<option>${t.name}</option>`).join('')}</select></p><p>Artists must be a JSON array using straight quotes, e.g. <code>["James Gunn"]</code> or <code>["Artist One","Artist Two"]</code>.</p><p>Insert CSV: <input type=file id=ib accept=".csv"></p></div></section>
+ <section class=pane><h4>Mass update</h4><div><p><b>1. Export</b> \u2014 update <select id=uk><option value=item>items</option><option value=franchise>franchises</option><option value=series>series</option></select></p>
+ <p>Properties to update:</p><div id=up></div><p>Blank values leave properties unchanged. Artist values use a JSON array with straight quotes, e.g. <code>["Artist One","Artist Two"]</code>. For series, enter a franchise name to reassign it; a blank franchise cell keeps the current association.</p>
  <p>Covers: <select id=uc><option value=none>don't update covers</option><option value=all>all rows</option><option value=missing>only rows without a cover</option></select> <button id=ue>Export for update</button></p>
  <p><b>2. Import the edited CSV</b> (exactly one of item_id, franchise_id or series_id)</p><p>CSV: <input type=file id=uf accept=".csv"></p>
  <p>If it uses image_key, send the <code>new_images</code> folder <input type=file id=ud webkitdirectory multiple> or a zip of it <input type=file id=uz accept=".zip"></p><p><button id=ur>Run update</button></p></div></section>
  <section class=pane><h4>Image cleanup</h4><p>Review image files and records before deleting. Used duplicate images are reassigned to the keeper you choose.</p>
  <p><button id=im-scan>Scan images</button> <button id=im-delete disabled>Delete selected</button></p><div id=im-report></div></section>
+ <section class=pane><h4>Artist duplicates</h4><p>Find similar artist names, inspect donor and keeper details, then merge selected records.</p><p><button id=artist-scan>Scan similar artists</button></p><div id=artist-similar-report></div></section>
  <section class=pane><h4>Jobs</h4><div id=jobs></div><div id=res></div></section>`;
  const globalStatus=cfg['strip_status:global']||{in_progress_weeks:2,lapsed_months:3,disabled:[]};
  const disabledInputs=(disabled,prefix)=>STRIP_STATUS_ORDER.map(status=>`<label style="display:inline-block;margin:2px 8px"><input type=checkbox data-status-disabled="${prefix}" value="${status}" ${disabled.includes(status)?'checked':''}> ${STRIP_STATUS_STYLES[status].label}</label>`).join('');
@@ -2387,7 +2875,7 @@ async function renderSettings(m){const cfg=await api('config'),T=await api('type
  const stripSections=[...T.types.map(type=>type.name),'all'];
  $('#strip-section-overrides').innerHTML=stripSections.map(section=>{
   const override=cfg[`strip_status:${section}`]||{};
-  return `<div class=pane style="display:grid;grid-template-columns:minmax(5em,1fr) auto minmax(0,2fr);align-items:center;gap:8px"><strong>${esc(section)}</strong><button type=button data-open-section-machinery="${section}">Machinery</button><span data-strip-override-summary>${esc(stripOverrideSummary(override))}</span></div>`;
+  return `<div style="display:grid;grid-template-columns:minmax(5em,1fr) auto minmax(0,2fr);align-items:center;gap:8px"><strong>${esc(section)}</strong><button type=button data-open-section-machinery="${section}">Machinery</button><span data-strip-override-summary>${esc(stripOverrideSummary(override))}</span></div>`;
  }).join('');
  m.querySelectorAll('[data-open-section-machinery]').forEach(button=>button.onclick=()=>viewEdit(button.dataset.openSectionMachinery,1,()=>{}));
  m.querySelectorAll('input[type=color][data-strip-color]').forEach(i=>i.onchange=async()=>applyColors(await put({[STRIP_COLOR_KEYS[i.dataset.stripColor]]:i.value})));
@@ -2403,7 +2891,7 @@ async function renderSettings(m){const cfg=await api('config'),T=await api('type
  };
  $('#strip-reset-global').onclick=async()=>{try{await put({'strip_status:global':null});renderSettings(m)}catch(e){toast(e.message)}};
  const imReport=$('#im-report'),imDelete=$('#im-delete');
- const usageText=rows=>rows.length?rows.map(x=>`${x.kind}: ${x.name||x.id}`).join(', '):'Not used by an item, series, or franchise';
+ const usageText=rows=>rows.length?rows.map(x=>`${x.kind}: ${x.name||x.id}`).join(', '):'Not used by an item, series, franchise, or artist';
  const imageText=x=>`<div><b>${esc(x.image_id)}</b>${x.width&&x.height?` \u2014 ${x.width}\u00d7${x.height}`:''}<br><small>${esc(usageText(x.used_by))}</small></div>`;
  const renderImageReport=data=>{
   const section=(title,key,rows,renderRow)=>`<div class=pane><h4>${title} (${rows.length})</h4>${rows.length?`<p><label><input type=checkbox data-select-all="${key}"> Select all</label></p>${rows.map(renderRow).join('')}`:'<p>None found.</p>'}</div>`;
@@ -2435,6 +2923,44 @@ async function renderSettings(m){const cfg=await api('config'),T=await api('type
   try{renderImageReport(await api('images/maintenance'))}catch(e){imReport.textContent=`Scan failed: ${e.message}`;toast(e.message)}
  }
  $('#im-scan').onclick=scanImages;
+ const artistReport=$('#artist-similar-report');
+ $('#artist-scan').onclick=async()=>{
+  artistReport.textContent='Scanning for similar artists…';
+  try{
+   artistCache=null;
+   let result;try{result=await api('artists/similar-scan','POST')}catch(error){if(!/method|not found|404|405/i.test(error.message))throw error;result={candidates:await api('artists/similar-scan')}}
+   const candidates=result.candidates||result.items||[];
+   const artistVersions=result.artist_versions||{};
+   artistReport.innerHTML=candidates.length?candidates.map((c,index)=>`<div class=pane><b>${esc(c.donor_name||c.donor?.name||c.artist_a?.name||c.name_a||'Artist A')}</b> ↔ <b>${esc(c.keeper_name||c.keeper?.name||c.artist_b?.name||c.name_b||'Artist B')}</b> <small>${esc(c.similarity??c.score??'')}</small><p><label>Donor<select data-donor="${index}"></select></label><label>Keeper<select data-keeper="${index}"></select></label></p><button type=button data-merge="${index}">Preview merge</button><div data-preview="${index}"></div></div>`).join(''):'<p>No similar artists found.</p>';
+   const artists={items:await allArtists()};
+   artistReport.querySelectorAll('[data-donor],[data-keeper]').forEach(select=>{
+    const candidate=candidates[Number(select.dataset.donor??select.dataset.keeper)]||{},side=select.hasAttribute('data-donor')?'donor':'keeper';
+    const suggested=candidate[`${side}_id`]??candidate[side]?.artist_id??candidate[side]?.id??candidate[side==='donor'?'artist_a':'artist_b']?.artist_id;
+    select.innerHTML=(artists.items||[]).map(a=>`<option value="${esc(a.artist_id??a.id)}" ${String(a.artist_id??a.id)===String(suggested)?'selected':''}>${esc(a.name)}</option>`).join('');
+   });
+   artistReport.querySelectorAll('[data-merge]').forEach(button=>button.onclick=async()=>{
+    const index=Number(button.dataset.merge),donorId=artistReport.querySelector(`[data-donor="${index}"]`).value,keeperId=artistReport.querySelector(`[data-keeper="${index}"]`).value,preview=artistReport.querySelector(`[data-preview="${index}"]`);
+    const candidate=candidates[index]||{};
+    if(!donorId||!keeperId||donorId===keeperId){toast('Choose two different artists');return}
+    try{
+     const [donor,keeper]=await Promise.all([api(`artists/${donorId}`),api(`artists/${keeperId}`)]);
+     preview.innerHTML=`<div class=pane><p>Merge <b>${esc(donor.name)}</b> into <b>${esc(keeper.name)}</b>?</p><div class=artist-cover-grid>${donor.cover?`<img src="/images/${esc(donor.cover)}" alt="Donor cover">`:''}${keeper.cover?`<img src="/images/${esc(keeper.cover)}" alt="Keeper cover">`:''}</div><p>Donor backlinks: ${(donor.backlinks||[]).map(item=>esc(item.name)).join(', ')||'none'}; keeper backlinks: ${(keeper.backlinks||[]).map(item=>esc(item.name)).join(', ')||'none'}.</p><label><input type=checkbox data-retain-cover checked> Retain donor cover if keeper has none</label><button type=button data-confirm-merge>Confirm merge</button></div>`;
+     preview.querySelector('[data-confirm-merge]').onclick=async()=>{
+      const currentVersion=artistId=>{
+       const mapped=artistVersions[String(artistId)];
+       if(mapped!=null)return mapped;
+       const scanned=[candidate.artist_a,candidate.artist_b,candidate.donor,candidate.keeper].find(a=>String(a?.artist_id??a?.id)===String(artistId));
+       return scanned?.last_modified_at;
+      };
+      const donorVersion=currentVersion(donorId),keeperVersion=currentVersion(keeperId);
+      if(donorVersion==null||keeperVersion==null){toast('Rescan Artists before merging; scan-time version information is missing.');return}
+      if(!confirm(`Merge "${donor.name}" into "${keeper.name}"?`))return;
+      try{await api('artists/merge','POST',{donor_id:donorId,keeper_id:keeperId,retain_donor_cover:preview.querySelector('[data-retain-cover]').checked,donor_last_modified_at:donorVersion,keeper_last_modified_at:keeperVersion});artistCache=null;toast('Artists merged');await $('#artist-scan').click()}catch(error){toast(error.message)}
+     };
+    }catch(error){toast(error.message)}
+   });
+  }catch(error){artistReport.textContent=`Scan failed: ${error.message}`;toast(error.message)}
+ };
  imDelete.onclick=async()=>{
   const selection={orphaned_files:[],unreferenced_images:[],missing_images:[],duplicates:[]};
   imReport.querySelectorAll('[data-maint-kind]:checked').forEach(box=>{
@@ -2450,8 +2976,9 @@ async function renderSettings(m){const cfg=await api('config'),T=await api('type
  const start=async(kind,f,t)=>{const fd=new FormData();if(f)fd.append('file',f);if(t)fd.append('type',t);const r=await fetch('/api/jobs/'+kind,{method:'POST',body:fd});if(!r.ok){toast((await r.json()).detail||'Failed');return}poll()};
  $('#ez').onclick=()=>start('zip-export');
  $('#iz').onchange=e=>confirm('This replaces ALL current data. Continue?')&&start('zip-import',e.target.files[0]);
+ $('#bi-template').onclick=()=>{window.location.href='/api/export/insert-template'};
  $('#ib').onchange=e=>{start('csv-insert',e.target.files[0],$('#bt').value);e.target.value=''};
- const UP={item:['name','type','subtype','franchise','series','latest','started','finished','link','active','potential','consumable','measurable','increment','cumulative','total'],franchise:['name','finalized'],series:['name','franchise']};
+ const UP={item:['name','type','subtype','franchise','series','year','artists','latest','started','finished','link','active','potential','consumable','measurable','increment','cumulative','total'],franchise:['name','finalized'],series:['name','franchise']};
  const drawUp=()=>{$('#up').innerHTML=UP[$('#uk').value].map(p=>`<label style="display:inline-block;margin:2px 8px"><input type=checkbox value=${p}> ${p}</label>`).join('')};$('#uk').onchange=drawUp;drawUp();
  $('#ue').onclick=async()=>{const kind=$('#uk').value,props=[...$('#up').querySelectorAll('input:checked')].map(x=>x.value);
   const r=await fetch(`/api/export/update?kind=${kind}&props=${props.join(',')}&covers=${$('#uc').value}`);if(!r.ok){toast((await r.json()).detail||'Failed');return}

@@ -7,8 +7,10 @@ from .db import now, uid
 
 IMG_DIR = Path("data/images")
 MAX = (500, 500)
-TABLE = {"item": ("item", "item_id"), "series": ("series", "series_id"), "franchise": ("franchise", "franchise_id")}
-IMAGE_TABLES = (("item", "item_id", "Item"), ("series", "series_id", "Series"), ("franchise", "franchise_id", "Franchise"))
+TABLE = {"item": ("item", "item_id"), "series": ("series", "series_id"), "franchise": ("franchise", "franchise_id"),
+         "artist": ("artist", "artist_id")}
+IMAGE_TABLES = (("item", "item_id", "Item"), ("series", "series_id", "Series"),
+                ("franchise", "franchise_id", "Franchise"), ("artist", "artist_id", "Artist"))
 
 def _thumb(im):
     """Scaled copy that fits inside MAX with the aspect ratio kept; None if the image already fits (never upscales)."""
@@ -57,10 +59,16 @@ def set_cover(c, kind, id_, raw=None, url=None):
     imid = store(c, raw, url) if raw else None
     t, k = TABLE[kind]
     c.execute(f"UPDATE {t} SET cover_image_id=? WHERE {k}=?", (imid, id_))
+    if kind == "artist":
+        c.execute("UPDATE artist SET last_modified_at=? WHERE artist_id=?", (now(), id_))
 
 def cover_info(c, kind, row):
     """Item -> series -> franchise (series -> franchise; franchise alone). Returns display key + origin."""
     chain, fid = [(kind, row.get("cover_image_id"))], None
+    if kind == "artist":
+        imid = row.get("cover_image_id")
+        r = imid and c.execute("SELECT storage_key, thumb_key FROM image WHERE image_id=?", (imid,)).fetchone()
+        return {"cover": (r[1] or r[0]) if r else None, "original": r[0] if r else None, "from": "artist" if r else None}
     if kind == "item":
         s = c.execute("SELECT cover_image_id, franchise_id FROM series WHERE series_id=?", (row["series_id"],)).fetchone() if row["series_id"] else None
         chain.append(("series", s and s[0])); fid = s[1] if s else row["franchise_id"]
@@ -200,8 +208,14 @@ def delete_maintenance_candidates(c, selection):
         if len(records) != len(delete_ids):
             raise ValueError("A selected image record no longer exists; scan again")
         for image_id, keep_id in replacements.items():
+            artist_ids = [row[0] for row in c.execute(
+                "SELECT artist_id FROM artist WHERE cover_image_id=?", (image_id,)
+            )]
             for table, id_column, _ in IMAGE_TABLES:
                 c.execute(f"UPDATE {table} SET cover_image_id=? WHERE cover_image_id=?", (keep_id, image_id))
+            if artist_ids:
+                c.execute(f"UPDATE artist SET last_modified_at=? WHERE artist_id IN ({','.join('?' for _ in artist_ids)})",
+                          (now(), *artist_ids))
         c.execute(f"DELETE FROM image WHERE image_id IN ({placeholders})", tuple(delete_ids))
         files_to_remove.update(key for row in records for key in (row["storage_key"], row["thumb_key"]) if key)
 

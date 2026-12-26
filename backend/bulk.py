@@ -1,13 +1,18 @@
 """Mass insertion of items from CSV (insert-only). Unknown franchises/series are created through the regular group channel."""
 import csv, io
-from . import db, groups, services as svc
+from . import artists, db, groups, services as svc
 from .db import to_iso
 from .transfer import B, INTS
 
 KNOWN = ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-         "active", "potential", "consumable", "measurable", "increment", "cumulative", "total"]
+         "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists"]
 BOOLS = {"active", "potential", "consumable", "measurable"}
 SERIES_WORD = {"video games": "Games"}  # "Title: The Games"
+
+def insert_template():
+    out = io.StringIO()
+    csv.writer(out).writerow(KNOWN)
+    return out.getvalue()
 
 def _val(row, k): return (row.get(k) or "").strip() or None
 
@@ -28,7 +33,7 @@ def precheck(c, text, default_type):
         raise ValueError("The CSV has no 'type' column: choose which type these items are")
 
 def _insert(c, row, default_type, line):
-    notes, made = [], [0, 0]
+    notes, made = [], [0, 0, 0]
     name = _val(row, "name")
     if not name: raise ValueError("Name is required")
     if c.execute("SELECT 1 FROM item WHERE name=? COLLATE NOCASE", (name,)).fetchone(): return None, notes, made
@@ -61,7 +66,7 @@ def _insert(c, row, default_type, line):
          "link": _val(row, "link"), "active": 0}
     for k in ("latest", "started", "finished"): d[k] = to_iso(_val(row, k))
     if not d["started"]: d["started"] = d["latest"]
-    for k in INTS:
+    for k in INTS | {"year"}:
         v = _val(row, k)
         try: d[k] = int(v) if v is not None else None
         except ValueError: raise ValueError(f"Bad number '{v}' in {k}")
@@ -70,6 +75,11 @@ def _insert(c, row, default_type, line):
         if v is not None:
             if v.lower() not in B: raise ValueError(f"Bad boolean '{v}' in {k}")
             d[k] = B[v.lower()]
+    artist_value = row.get("artists") if "artists" in row else None
+    artist_ids, created_artists = artists.resolve_names(c, artist_value, create_missing=True)
+    made[2] += len(created_artists)
+    notes.extend(f"Created Artist '{artist_name}'" for artist_name in created_artists)
+    d["artist_ids"] = artist_ids
     return svc.create_item(c, d), notes, made  # created_at / last_modified_at = now
 
 def bulk_insert(c, text, default_type, progress=None, log=None):
@@ -83,7 +93,15 @@ def bulk_insert(c, text, default_type, progress=None, log=None):
     rows = list(rd); total = len(rows) + 1
     res = {"inserted": 0, "updated": 0, "skipped": 0, "failed": [], "dropped": [], "dropped_columns": unknown,
            "franchises_created": 0, "series_created": 0}
+    res["artists_created"] = 0
     for line, row in enumerate(rows, start=2):
+        extra = row.pop(None, None)
+        if extra is not None:
+            row = {k: v for k, v in row.items() if k}
+            msg = "More fields than headers; check for a missing comma in the header or an unescaped comma in a value"
+            res["failed"].append({"line": line, "error": msg, "row": row})
+            log(f"Line {line}: {msg}", "err")
+            continue
         row = {k: v for k, v in row.items() if k}
         progress(line - 2, total); c.execute("SAVEPOINT r")
         try:
@@ -98,7 +116,8 @@ def bulk_insert(c, text, default_type, progress=None, log=None):
             res["skipped"] += 1; log(f"Line {line}: '{row.get('name')}' already exists, skipped"); continue
         res["inserted"] += 1
         res["franchises_created"] += made[0]; res["series_created"] += made[1]
+        res["artists_created"] += made[2]
         res["dropped"] += [{"line": line, "column": h, "value": row[h]} for h in unknown if row.get(h)]
     progress(len(rows), total)
-    log(f"Inserted {res['inserted']}, skipped {res['skipped']}, failed {len(res['failed'])}; created {res['franchises_created']} franchises, {res['series_created']} series")
+    log(f"Inserted {res['inserted']}, skipped {res['skipped']}, failed {len(res['failed'])}; created {res['franchises_created']} franchises, {res['series_created']} series, {res['artists_created']} Artists")
     return res

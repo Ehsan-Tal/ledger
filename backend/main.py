@@ -16,6 +16,8 @@ images.IMG_DIR.mkdir(parents=True, exist_ok=True)
 with tx() as _c: images.repair_thumbs(_c)
 app.include_router(router)
 app.mount('/images', StaticFiles(directory=images.IMG_DIR), name='images')
+VENDOR_DIR = Path(__file__).parent.parent / "frontend" / "vendor"
+app.mount('/vendor', StaticFiles(directory=VENDOR_DIR), name='vendor')
 FONT_DIR = Path(__file__).parent.parent / "frontend" / "fonts"
 _RANGE = {"latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF",
           "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"}
@@ -47,9 +49,16 @@ def types():
                     WHERE t.name='tools' AND i.subtype_id IS NULL""").fetchone()[0]}
 
 @app.get("/api/items")
-def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15, subtype: str | None = None):
+def items(type: str | None = None, view: int = 1, q: str = "", page: int = 1, per_page: int = 15,
+          subtype: str | None = None, wheel_pool: bool = False, artists: str | None = None,
+          artist_unassigned: bool = False):
+    if wheel_pool:
+        if type not in query.ITEM_SECTIONS - {"all"}: raise HTTPException(400, "Unsupported item type")
+        if page < 1: raise HTTPException(400, "page must be at least 1")
+        if per_page not in (6, 15, 30, 60, 90): raise HTTPException(400, "per_page must be 6/15/30/60/90")
+        with tx() as c: return query.list_wheel_items(c, type, page, per_page, artists, artist_unassigned)
     if per_page not in (6, 15, 30, 60, 90): raise HTTPException(400, "per_page must be 6/15/30/60/90")
-    with tx() as c: return query.list_items(c, type, view, q, page, per_page, subtype)
+    with tx() as c: return query.list_items(c, type, view, q, page, per_page, subtype, artists, artist_unassigned)
 
 @app.post("/api/items")
 def create(b: Body):

@@ -5,7 +5,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pathlib import Path
 from pydantic import BaseModel, Field
-from . import bulk, db, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
+from . import artists, bulk, db, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
 
 @contextmanager
 def tx():
@@ -37,6 +37,59 @@ class ImageMaintenanceSelection(BaseModel):
     duplicates: list[DuplicateImageChoice] = Field(default_factory=list)
 
 router = APIRouter(prefix="/api")
+
+@router.get("/artists")
+def artist_list(q: str = "", page: int = 1, per_page: int = 15):
+    if page < 1 or per_page not in (6, 15, 30, 60, 90):
+        raise HTTPException(400, "Invalid page or page size")
+    with tx() as c:
+        return artists.list_artists(c, q, page, per_page)
+
+@router.post("/artists")
+def artist_create(b: Body):
+    d = b.model_dump()
+    with tx() as c:
+        artist = artists.create_artist(c, d.get("name"), d.get("item_id"), d.get("roles"), d.get("color"))
+        if d.get("item_data") is not None:
+            item = svc.create_item(c, d["item_data"])
+            c.execute("INSERT OR IGNORE INTO item_artist(item_id,artist_id) VALUES(?,?)",
+                      (item["item_id"], artist["artist_id"]))
+            artist["created_item"] = svc.get_item(c, item["item_id"])
+        return artist
+
+@router.get("/artists/similar-scan")
+@router.post("/artists/similar-scan")
+def artist_similar_scan():
+    with tx() as c:
+        versions = {
+            row["artist_id"]: row["last_modified_at"]
+            for row in c.execute("SELECT artist_id,last_modified_at FROM artist")
+        }
+        return {"candidates": artists.similar_artists(c), "artist_versions": versions}
+
+@router.post("/artists/merge")
+def artist_merge(b: Body):
+    with tx() as c:
+        return artists.merge_artists(c, b.model_dump())
+
+@router.get("/artists/{artist_id}")
+def artist_get(artist_id: str):
+    with tx() as c:
+        artist = artists.get_artist(c, artist_id)
+        if not artist:
+            raise HTTPException(404)
+        return artist
+
+@router.patch("/artists/{artist_id}")
+def artist_patch(artist_id: str, b: Body):
+    with tx() as c:
+        return artists.update_artist(c, artist_id, b.model_dump())
+
+@router.delete("/artists/{artist_id}")
+def artist_delete(artist_id: str):
+    with tx() as c:
+        artists.delete_artist(c, artist_id)
+        return {"ok": True}
 
 def _g(k):
     if k not in groups.ID: raise HTTPException(404)
@@ -122,6 +175,11 @@ def etypes():
 def ecsv():
     with tx() as c: data = transfer.export_csv(c)
     return Response(data, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=items.csv"})
+
+@router.get("/export/insert-template")
+def insert_template():
+    return Response(bulk.insert_template(), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=mass-insert-template.csv"})
 
 @router.post("/import/csv")
 async def icsv(file: UploadFile = File(...)):

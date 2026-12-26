@@ -38,7 +38,11 @@ def event_message(c, item, kind="press", **kw):
     return "Did it"
 
 def get_item(c, item_id):
-    return _row(c, "SELECT * FROM item WHERE item_id=?", item_id)
+    item = _row(c, "SELECT * FROM item WHERE item_id=?", item_id)
+    if item:
+        from . import artists
+        item.update(artists.item_artist_data(c, item_id))
+    return item
 
 def press(c, item_id):
     it = get_item(c, item_id); t = now()
@@ -63,20 +67,28 @@ def finish(c, item_id):
 
 def create_item(c, d):
     _fr(c, d); t = now(); iid = uid()
+    year = d.get("year")
+    if year is not None and (isinstance(year, bool) or not isinstance(year, int)):
+        raise ValueError("Year must be an integer")
     for k in ("latest", "started", "finished", "dated"):
         d[k] = to_iso(d.get(k))
     c.execute("""INSERT INTO item(item_id,name,type_id,subtype_id,franchise_id,series_id,latest,started,finished,
-      dated,link,increment,cumulative,total,active,potential,consumable,measurable,created_at,last_modified_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+      dated,link,increment,cumulative,total,active,potential,consumable,measurable,created_at,last_modified_at,year)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
       (iid, d.get("name"), d.get("type_id"), d.get("subtype_id"), d.get("franchise_id"), d.get("series_id"),
        d["latest"], d["started"], d["finished"], d["dated"], d.get("link"), d.get("increment"),
        d.get("cumulative"), d.get("total"), d.get("active", 1), d.get("potential", 0), d.get("consumable", 1),
-       d.get("measurable", 1), t, t))
+       d.get("measurable", 1), t, t, year))
+    if "artist_ids" in d or "artist_names_to_create" in d:
+        from . import artists
+        artist_ids = list(d.get("artist_ids") or [])
+        artist_ids.extend(artists.create_names(c, d.get("artist_names_to_create", [])))
+        artists.set_item_artists(c, iid, artist_ids)
     if d.get("series_id"): seriesorder.place(c, iid, d["series_id"])
     return get_item(c, iid)
 
 EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","reminder","link",
-            "increment","cumulative","total","active","potential","consumable","measurable"}
+            "increment","cumulative","total","active","potential","consumable","measurable","year"}
 DATES = {"latest","started","finished","reminder"}
 
 def update_item(c, item_id, d):
@@ -84,6 +96,8 @@ def update_item(c, item_id, d):
     if 'franchise_id' in d and 'series_id' not in d and old['series_id'] and d['franchise_id'] != old['franchise_id']: d['series_id'] = None
     for k, v in d.items():
         if k not in EDITABLE: continue
+        if k == "year" and v is not None and (isinstance(v, bool) or not isinstance(v, int)):
+            raise ValueError("Year must be an integer")
         if k in DATES: v = to_iso(v)
         if old[k] != v:
             sets.append(f"{k}=?"); vals.append(v)
@@ -92,6 +106,12 @@ def update_item(c, item_id, d):
     if sets:
         c.execute(f"UPDATE item SET {','.join(sets)}, last_modified_at=? WHERE item_id=?", (*vals, now(), item_id))
     new = get_item(c, item_id); seriesorder.set_series(c, item_id, old["series_id"], new["series_id"])
+    if "artist_ids" in d or "artist_names_to_create" in d:
+        from . import artists
+        artist_ids = list(d.get("artist_ids") or [])
+        artist_ids.extend(artists.create_names(c, d.get("artist_names_to_create", [])))
+        artists.set_item_artists(c, item_id, artist_ids)
+        new = get_item(c, item_id)
     return new
 
 def continue_item(c, item_id):

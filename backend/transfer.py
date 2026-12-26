@@ -1,12 +1,12 @@
 """Import/export: items CSV and full-data zip (SQLite snapshot + images)."""
 import csv, io, json, shutil, sqlite3, tempfile, zipfile
 from pathlib import Path
-from . import db, images, services as svc
+from . import artists, db, images, services as svc
 from .db import to_iso
 
 COLS = ["item_id", "name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-        "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "cover_url"]
-INTS, BOOLS = {"increment", "cumulative", "total"}, {"active", "potential", "consumable", "measurable"}
+        "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists", "cover_url"]
+INTS, BOOLS = {"increment", "cumulative", "total", "year"}, {"active", "potential", "consumable", "measurable"}
 B = {"1": 1, "true": 1, "yes": 1, "0": 0, "false": 0, "no": 0}
 
 def export_types_csv(c):
@@ -26,10 +26,13 @@ def export_csv(c):
       FROM item i LEFT JOIN type t ON t.type_id=i.type_id LEFT JOIN subtype s ON s.subtype_id=i.subtype_id
       LEFT JOIN franchise f ON f.franchise_id=i.franchise_id LEFT JOIN series se ON se.series_id=i.series_id
       LEFT JOIN image im ON im.image_id=i.cover_image_id ORDER BY i.created_at"""
-    for r in c.execute(q): w.writerow(["" if r[k] is None else r[k] for k in COLS])
+    for r in c.execute(q):
+        row = dict(r)
+        row["artists"] = json.dumps(artists.item_artist_data(c, row["item_id"])["direct_artist_names"], ensure_ascii=False)
+        w.writerow(["" if row[k] is None else row[k] for k in COLS])
     return out.getvalue()
 
-def _clean(c, row, ex):
+def _clean(c, row, ex, *, create_missing_artists=False):
     d = {}
     for col in COLS[1:-1]:
         if col not in row or row[col] is None: continue  # absent column: leave the field alone
@@ -49,6 +52,7 @@ def _clean(c, row, ex):
             if v and not r: raise ValueError(f"Unknown {col} '{v}'")
             d[f"{col}_id"] = r[0] if r else None
         elif col in ("latest", "started", "finished"): d[col] = to_iso(v)
+        elif col == "artists": d["artist_ids"] = artists.resolve_names(c, v, create_missing=create_missing_artists)[0]
         elif col in INTS: d[col] = int(v) if v is not None else None
         elif col in BOOLS:
             if v is not None:
@@ -86,7 +90,9 @@ def import_csv(c, text, progress=None, log=None):
     return res
 
 _ARCHIVE_TABLES = {
-    "items": "item", "series": "series", "franchises": "franchise", "images": "image",
+    "items": "item", "series": "series", "franchises": "franchise", "artists": "artist",
+    "item_artists": "item_artist", "franchise_artists": "franchise_artist",
+    "series_artists": "series_artist", "artist_roles": "artist_role", "images": "image",
     "item_events": "item_events", "item_history": "item_history", "types": "type",
     "subtypes": "subtype", "series_items": "series_item", "configuration": "configuration",
 }

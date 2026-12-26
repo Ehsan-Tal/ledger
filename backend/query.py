@@ -29,10 +29,15 @@ FIELDS = {  # key: (sql expression, kind)
  "name": ("i.name", "text"), "link": ("i.link", "text"),
  "type": ("t.name", "select"), "subtype": ("s.name", "select"), "franchise": ("fr.name", "select"), "series": ("se.name", "select"),
  "latest": ("i.latest", "date"), "started": ("i.started", "date"), "finished": ("i.finished", "date"), "reminder": ("i.reminder", "date"), "created_at": ("i.created_at", "date"),
+ "year": ("i.year", "year"),
+ "artist": ("(SELECT MIN(a.name) FROM effective_item_artist eia JOIN artist a ON a.artist_id=eia.artist_id WHERE eia.item_id=i.item_id)", "artist"),
  "active": ("i.active", "bool"), "potential": ("i.potential", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
  "repeat": ("i.repeat", "int"), "increment": ("i.increment", "int"), "cumulative": ("i.cumulative", "int"), "total": ("i.total", "int")}
+SERIES_FIELDS = {"name": ("series.name", "text"), "franchise": ("fr.name", "select")}
 KIND_OPS = {"text": ["empty", "not_empty"], "int": ["empty", "not_empty"], "select": ["show", "hide", "empty", "not_empty"],
-            "date": ["within", "older", "empty", "not_empty"], "bool": ["is_true", "is_false", "empty", "not_empty"]}
+            "date": ["within", "older", "empty", "not_empty"], "bool": ["is_true", "is_false", "empty", "not_empty"],
+            "year": ["is", "range", "outside", "empty", "not_empty"],
+            "artist": ["show", "hide", "empty", "not_empty"]}
 
 def _cutoff(v):
     n, unit, now = int(v.get("n", 0)), v.get("unit", "days"), dt.datetime.now(dt.timezone.utc)
@@ -43,14 +48,39 @@ def _cutoff(v):
     else: raise ValueError(f"Bad unit '{unit}'")
     return d.strftime(FMT)
 
-def build_filter(node, p, depth=0):
+def build_filter(node, p, depth=0, fields=None):
     if depth > 6: raise ValueError("Filter groups nested too deeply")
+    fields = fields or FIELDS
     if "children" in node:
-        parts = [x for x in (build_filter(ch, p, depth + 1) for ch in node["children"]) if x]
+        parts = [x for x in (build_filter(ch, p, depth + 1, fields) for ch in node["children"]) if x]
         return "(" + (" OR " if node.get("op") == "or" else " AND ").join(parts) + ")" if parts else ""
-    if node.get("field") not in FIELDS: raise ValueError(f"Unknown field '{node.get('field')}'")
-    expr, kind = FIELDS[node["field"]]; op, v = node.get("op"), node.get("value")
+    if node.get("field") not in fields: raise ValueError(f"Unknown field '{node.get('field')}'")
+    expr, kind = fields[node["field"]]; op, v = node.get("op"), node.get("value")
     if op not in KIND_OPS[kind]: raise ValueError(f"'{op}' is not valid for {node['field']}")
+    if kind == "artist":
+        if op == "empty": return "NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)"
+        if op == "not_empty": return "EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)"
+        vals = [str(x) for x in (v or [])]
+        if not vals: return ""
+        p.extend(vals)
+        exists = f"EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id AND eia.artist_id IN ({','.join('?' * len(vals))}))"
+        return f"NOT ({exists})" if op == "hide" else exists
+    if kind == "year":
+        if op == "empty": return "i.year IS NULL"
+        if op == "not_empty": return "i.year IS NOT NULL"
+        try:
+            if op == "is":
+                p.append(int(v))
+                return "i.year=?"
+            lower, upper = int(v["from"]), int(v["to"])
+        except (TypeError, ValueError, KeyError) as error:
+            raise ValueError("Year filters require integer values") from error
+        if lower > upper: raise ValueError("Year range lower bound must not exceed upper bound")
+        if op == "range":
+            p.extend((lower, upper))
+            return "i.year BETWEEN ? AND ?"
+        p.extend((lower, upper))
+        return "(i.year<? OR i.year>?)"
     if op == "empty": return f"({expr} IS NULL OR {expr}='')"
     if op == "not_empty": return f"({expr} IS NOT NULL AND {expr}!='')"
     if op in ("is_true", "is_false"): return f"{expr}={1 if op == 'is_true' else 0}"
@@ -60,14 +90,15 @@ def build_filter(node, p, depth=0):
         p += vals; return f"{expr} {'NOT ' if op == 'hide' else ''}IN ({','.join('?' * len(vals))})" if op == "show" else f"({expr} IS NULL OR {expr} NOT IN ({','.join('?' * len(vals))}))"
     p.append(_cutoff(v or {})); return f"{expr} {'>=' if op == 'within' else '<='} ?"
 
-def build_sort(sorts):
+def build_sort(sorts, fields=None, tie_breaker="i.item_id"):
+    fields = fields or FIELDS
     out = []
     for s in (sorts or [])[:10]:
-        if s.get("field") not in FIELDS: raise ValueError(f"Unknown sort field '{s.get('field')}'")
-        expr, kind = FIELDS[s["field"]]
+        if s.get("field") not in fields: raise ValueError(f"Unknown sort field '{s.get('field')}'")
+        expr, kind = fields[s["field"]]
         if kind != "bool": out.append(f"({expr} IS NULL) {'DESC' if s.get('nulls') == 'first' else 'ASC'}")
-        out.append(f"{expr}{' COLLATE NATSORT' if kind in ('text', 'select') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
-    return ", ".join(out + ["i.item_id"])
+        out.append(f"{expr}{' COLLATE NATSORT' if kind in ('text', 'select', 'artist') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
+    return ", ".join(out + [tie_breaker])
 
 S = lambda f, d, n: {"field": f, "dir": d, "nulls": n}
 G = lambda op, *ch: {"op": op, "children": list(ch)}
@@ -114,7 +145,8 @@ def put_view(c, section, n, body):
     card = spec["card"]
     if not isinstance(card, dict) or not isinstance(card.get("strip"), bool) or not isinstance(card.get("props"), list) \
             or not set(card["props"]) <= (COLL_PROPS if section in ("franchises", "series") else ITEM_PROPS): raise ValueError("Bad card options")
-    build_filter(spec["filter"], []); build_sort(spec["sorts"])
+    fields = SERIES_FIELDS if section == "series" else FIELDS
+    build_filter(spec["filter"], [], fields=fields); build_sort(spec["sorts"], fields=fields)
     c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"view:{section}:{n}", json.dumps(spec)))
     return get_view(c, section, n)
 
@@ -127,11 +159,23 @@ def meta(c):
         "type": names("SELECT name FROM type ORDER BY name COLLATE NATSORT"), "subtype": names("SELECT DISTINCT name FROM subtype ORDER BY name COLLATE NATSORT"),
         "franchise": names("SELECT name FROM franchise ORDER BY name COLLATE NATSORT"), "series": names("SELECT name FROM series ORDER BY name COLLATE NATSORT")}}
 
-def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None):
+def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None, artists=None, artist_unassigned=False):
     spec, p, where = get_view(c, section or "all", view), [], ["1=1"]
     if section: where.append("t.name=?"); p.append(section)
     if subtype == "__unassigned__": where.append("i.subtype_id IS NULL")
     elif subtype: where.append("i.subtype_id=?"); p.append(subtype)
+    artist_ids = list(dict.fromkeys(x for x in (artists or "").split(",") if x))
+    if artist_unassigned and artist_ids:
+        where.append(
+            "(NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id) OR "
+            f"EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id AND eia.artist_id IN ({','.join('?' * len(artist_ids))})))"
+        )
+        p.extend(artist_ids)
+    elif artist_unassigned:
+        where.append("NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)")
+    elif artist_ids:
+        where.append(f"EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id AND eia.artist_id IN ({','.join('?' * len(artist_ids))}))")
+        p.extend(artist_ids)
     f = build_filter(spec["filter"], p)
     if f: where.append(f)
     if q: where.append("i.name LIKE ?"); p.append(f"%{q}%")
@@ -141,5 +185,39 @@ def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None)
     rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
                                        p + [per_page, (page - 1) * per_page])]
     settings = svc.strip_settings(c, section or "all")
-    for r in rows: r["strip"] = svc.strip_status(r, settings); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
+    from . import artists
+    for r in rows:
+        r["strip"] = svc.strip_status(r, settings); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
+        r.update(artists.item_artist_data(c, r["item_id"]))
+    return {"items": rows, "total": total, "page": page, "per_page": per_page}
+
+def list_wheel_items(c, section, page=1, per_page=90, artists_filter=None, artist_unassigned=False):
+    base = ("FROM item i LEFT JOIN type t ON t.type_id=i.type_id LEFT JOIN subtype s ON s.subtype_id=i.subtype_id "
+            "LEFT JOIN franchise fr ON fr.franchise_id=i.franchise_id LEFT JOIN series se ON se.series_id=i.series_id "
+            "WHERE t.name=?")
+    args = [section]
+    artist_ids = list(dict.fromkeys(x for x in (artists_filter or "").split(",") if x))
+    if artist_unassigned and artist_ids:
+            base += (
+                " AND (NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id) OR "
+                f"EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id AND eia.artist_id IN ({','.join('?' * len(artist_ids))})))"
+            )
+            args.extend(artist_ids)
+    elif artist_unassigned:
+            base += " AND NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)"
+    elif artist_ids:
+            base += f" AND EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id AND eia.artist_id IN ({','.join('?' * len(artist_ids))}))"
+            args.extend(artist_ids)
+    total = c.execute("SELECT COUNT(*) " + base, args).fetchone()[0]
+    rows = [dict(r) for r in c.execute(
+        "SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base
+        + " ORDER BY i.name COLLATE NATSORT, i.item_id LIMIT ? OFFSET ?",
+        (*args, per_page, (page - 1) * per_page))]
+    settings = svc.strip_settings(c, section)
+    from . import artists
+    for r in rows:
+        r["strip"] = svc.strip_status(r, settings)
+        ci = images.cover_info(c, "item", r)
+        r["cover"], r["cover_full"] = ci["cover"], ci["original"]
+        r.update(artists.item_artist_data(c, r["item_id"]))
     return {"items": rows, "total": total, "page": page, "per_page": per_page}

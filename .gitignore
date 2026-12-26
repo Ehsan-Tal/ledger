@@ -1,9 +1,13 @@
 # data
 data/
 old files/
+wishlist.md
+tests/
 wishlist
 updates to data/
 backup/
+backups/*
+frontend/vendor
 frontend/fonts
 
 # Byte-compiled / optimized / DLL files

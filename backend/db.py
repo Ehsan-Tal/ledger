@@ -171,6 +171,68 @@ def _potential_items(c):
 
 MIGRATIONS.append(_potential_items)
 
+def _artists_and_year(c):
+    c.execute("ALTER TABLE item ADD COLUMN year INTEGER")
+    c.execute("CREATE INDEX ix_item_year ON item(year)")
+    c.execute("""CREATE TABLE artist(
+        artist_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        cover_image_id TEXT REFERENCES image(image_id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        last_modified_at TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE item_artist(
+        item_id TEXT NOT NULL REFERENCES item(item_id) ON DELETE CASCADE,
+        artist_id TEXT NOT NULL REFERENCES artist(artist_id) ON DELETE CASCADE,
+        PRIMARY KEY(item_id, artist_id))""")
+    c.execute("CREATE INDEX ix_item_artist_artist ON item_artist(artist_id, item_id)")
+
+MIGRATIONS.append(_artists_and_year)
+
+#the enum for artists
+def _artist_inheritance(c):
+    c.execute("""CREATE TABLE artist_role(
+        artist_id TEXT NOT NULL REFERENCES artist(artist_id) ON DELETE CASCADE,
+        role TEXT NOT NULL CHECK(role IN (
+            'Actor', 'Animator', 'Author', 'Comedian', 'Comic artist', 'Creator',
+            'Developer', 'Director', 'Editor', 'Illustrator', 'Mangaka', 'Musician',
+            'Painter', 'Playwright', 'Poet', 'Showrunner', 'Writer',
+            'Animation Studio', 'Development Studio', 'Production Studio', 'Publishing Studio')),
+        PRIMARY KEY(artist_id, role))""")
+    for kind, table, key in (
+        ("franchise", "franchise_artist", "franchise_id"),
+        ("series", "series_artist", "series_id"),
+    ):
+        c.execute(f"""CREATE TABLE {table}(
+            {key} TEXT NOT NULL REFERENCES {kind}({key}) ON DELETE CASCADE,
+            artist_id TEXT NOT NULL REFERENCES artist(artist_id) ON DELETE CASCADE,
+            PRIMARY KEY({key}, artist_id))""")
+        c.execute(f"CREATE INDEX ix_{table}_artist ON {table}(artist_id, {key})")
+    c.execute("""CREATE VIEW effective_item_artist AS
+        SELECT i.item_id, ia.artist_id, 'item' AS source
+        FROM item i JOIN item_artist ia ON ia.item_id=i.item_id
+        UNION ALL
+        SELECT i.item_id, sa.artist_id, 'series' AS source
+        FROM item i JOIN series_artist sa ON sa.series_id=i.series_id
+        WHERE NOT EXISTS(SELECT 1 FROM item_artist ia WHERE ia.item_id=i.item_id)
+        UNION ALL
+        SELECT i.item_id, fa.artist_id, 'franchise' AS source
+        FROM item i
+        LEFT JOIN series se ON se.series_id=i.series_id
+        JOIN franchise_artist fa ON fa.franchise_id=COALESCE(se.franchise_id,i.franchise_id)
+        WHERE NOT EXISTS(SELECT 1 FROM item_artist ia WHERE ia.item_id=i.item_id)
+          AND NOT EXISTS(SELECT 1 FROM series_artist sa WHERE sa.series_id=i.series_id)""")
+
+MIGRATIONS.append(_artist_inheritance)
+
+def _artist_colors(c):
+    hex_pattern = "'#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'"
+    c.execute(
+        "ALTER TABLE artist ADD COLUMN color TEXT "
+        f"CHECK(color IS NULL OR (length(color)=7 AND color GLOB {hex_pattern}))"
+    )
+
+MIGRATIONS.append(_artist_colors)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s
