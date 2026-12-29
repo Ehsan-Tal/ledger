@@ -43,10 +43,11 @@ def _summary(kind, result):
         rows = [f"Items: {count('inserted')} inserted, {count('skipped')} skipped, {len(result.get('failed', []))} failed",
                 f"Created: {count('franchises_created')} franchises, {count('series_created')} series"]
     elif kind == "csv-update":
-        rows = [f"Rows: {count('updated')} updated, {len(result.get('failed', []))} failed",
+        inserted = f", {count('inserted')} inserted" if result.get("inserted") is not None else ""
+        rows = [f"Rows: {count('updated')} updated{inserted}, {len(result.get('failed', []))} failed",
                 f"Covers: {count('covers_ok')} set, {count('covers_failed')} failed"]
     elif kind in ("zip-export", "zip-import"):
-        rows = [f"Contents: {count('items')} items, {count('series')} series, {count('franchises')} franchises, "
+        rows = [f"Contents: {count('items')} items, {count('subitems')} subitems, {count('series')} series, {count('franchises')} franchises, "
                 f"{count('images')} image records, {count('item_events')} events, {count('item_history')} history records"]
         rows.append(f"Other records: {count('types')} types, {count('subtypes')} subtypes, "
                     f"{count('series_items')} series links, {count('configuration')} settings")

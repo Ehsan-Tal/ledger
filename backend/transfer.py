@@ -5,8 +5,8 @@ from . import artists, db, images, services as svc
 from .db import to_iso
 
 COLS = ["item_id", "name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-        "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists", "cover_url"]
-INTS, BOOLS = {"increment", "cumulative", "total", "year"}, {"active", "potential", "consumable", "measurable"}
+        "active", "potential", "consumable", "measurable", "year", "artists", "cover_url"]
+INTS, BOOLS = {"year"}, {"active", "potential", "consumable", "measurable"}
 B = {"1": 1, "true": 1, "yes": 1, "0": 0, "false": 0, "no": 0}
 
 def export_types_csv(c):
@@ -90,7 +90,7 @@ def import_csv(c, text, progress=None, log=None):
     return res
 
 _ARCHIVE_TABLES = {
-    "items": "item", "series": "series", "franchises": "franchise", "artists": "artist",
+    "items": "item", "subitems": "subitem", "series": "series", "franchises": "franchise", "artists": "artist",
     "item_artists": "item_artist", "franchise_artists": "franchise_artist",
     "series_artists": "series_artist", "artist_roles": "artist_role", "images": "image",
     "item_events": "item_events", "item_history": "item_history", "types": "type",

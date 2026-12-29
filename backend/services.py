@@ -22,14 +22,10 @@ def title(s): return s.title() if s else s
 
 def event_message(c, item, kind="press", **kw):
     t = _row(c, "SELECT * FROM type WHERE type_id=?", item["type_id"]) or {}
-    st = _row(c, "SELECT * FROM subtype WHERE subtype_id=?", item["subtype_id"]) or {}
     past, name = t.get("past_word"), item["name"]
     if kind == "press":
         if not past or not name: return "Did it"
-        unit = st.get("subunit")
-        if not unit or not item.get("increment"): return f"I {past} {name}"
-        art = "an" if unit[0].lower() in "aeiou" else "a"
-        return f"{past[0].upper() + past[1:]} {art} {unit.lower()} of {name} today"
+        return f"I {past} {name}"
     if kind == "want": return f"Pined for {name}" if name else "Wanted it"
     if kind == "reopen":
         return f"Starting {name or 'it'} again"
@@ -43,16 +39,104 @@ def get_item(c, item_id):
         from . import artists
         item.update(artists.item_artist_data(c, item_id))
         item.update(genres.item_genre_data(c, item_id))
+        counts = c.execute("""SELECT COUNT(*) AS list_count,
+            COUNT(latest) AS progress_count FROM subitem WHERE item_id=?""", (item_id,)).fetchone()
+        item.update(dict(counts))
+        item["subunit"] = c.execute(
+            "SELECT subunit FROM subtype WHERE subtype_id=?", (item.get("subtype_id"),)
+        ).fetchone()[0] if item.get("subtype_id") else None
     return item
 
 def press(c, item_id):
     it = get_item(c, item_id); t = now()
-    inc = it["increment"]
-    cum = (it["cumulative"] or 0) + inc if inc else it["cumulative"]
-    c.execute("UPDATE item SET latest=?, started=COALESCE(started,?), cumulative=?, last_modified_at=? WHERE item_id=?",
-              (t, t, cum, t, item_id))
+    c.execute("UPDATE item SET latest=?, started=COALESCE(started,?), last_modified_at=? WHERE item_id=?",
+              (t, t, t, item_id))
     log_event(c, item_id, event_message(c, it, "press"))
-    return get_item(c, item_id)
+    subitem_id = None
+    if it["measurable"]:
+        subitem_id = create_subitem(c, item_id)["id"]
+    elif it["consumable"]:
+        row = c.execute("""SELECT id FROM subitem WHERE item_id=? AND latest IS NULL
+            ORDER BY position ASC, id ASC LIMIT 1""", (item_id,)).fetchone()
+        if row:
+            c.execute("UPDATE subitem SET latest=? WHERE id=?", (t, row[0]))
+    result = get_item(c, item_id)
+    result["subitem_id"] = subitem_id
+    return result
+
+def _subitem_dict(c, row):
+    item = dict(row)
+    cover = c.execute("SELECT storage_key,thumb_key FROM image WHERE image_id=?", (item["cover_id"],)).fetchone() if item["cover_id"] else None
+    item["cover"] = (cover[1] or cover[0]) if cover else None
+    item["cover_full"] = cover[0] if cover else None
+    return item
+
+def get_subitem(c, subitem_id):
+    row = c.execute("SELECT * FROM subitem WHERE id=?", (subitem_id,)).fetchone()
+    return _subitem_dict(c, row) if row else None
+
+def list_subitems(c, item_id):
+    rows = c.execute("SELECT * FROM subitem WHERE item_id=? ORDER BY position DESC, id DESC", (item_id,)).fetchall()
+    return [_subitem_dict(c, row) for row in rows]
+
+def _subitem_position(c, item_id):
+    return c.execute("SELECT MAX(position) FROM subitem WHERE item_id=?", (item_id,)).fetchone()[0]
+
+def create_subitem(c, item_id, data=None):
+    data = data or {}
+    if not c.execute("SELECT 1 FROM item WHERE item_id=?", (item_id,)).fetchone():
+        raise ValueError("Unknown item")
+    position = data.get("position")
+    if position in (None, ""):
+        position = max(0, _subitem_position(c, item_id) or 0) + 1
+    if isinstance(position, bool) or not isinstance(position, int):
+        raise ValueError("Position must be an integer")
+    name, note, link = data.get("name"), data.get("note"), data.get("link")
+    if name is not None and (not isinstance(name, str) or len(name) > 100):
+        raise ValueError("Name must be text of 100 characters or fewer")
+    if note is not None and (not isinstance(note, str) or len(note) > 280):
+        raise ValueError("Note must be text of 280 characters or fewer")
+    if link is not None and not isinstance(link, str):
+        raise ValueError("Link must be text")
+    latest = to_iso(data.get("latest"))
+    sid = c.execute("""INSERT INTO subitem(position,name,latest,note,link,created,item_id)
+        VALUES(?,?,?,?,?,?,?)""", (position, name, latest, note, link, now(), item_id)).lastrowid
+    return get_subitem(c, sid)
+
+def update_subitem(c, subitem_id, data):
+    old = get_subitem(c, subitem_id)
+    if not old:
+        raise ValueError("Unknown subitem")
+    target_item = data.get("item_id", old["item_id"])
+    if not c.execute("SELECT 1 FROM item WHERE item_id=?", (target_item,)).fetchone():
+        raise ValueError("Unknown item")
+    moved = target_item != old["item_id"]
+    position = data.get("position", old["position"])
+    if position in (None, ""):
+        position = max(0, _subitem_position(c, target_item) or 0) + 1 if moved else old["position"]
+    if isinstance(position, bool) or not isinstance(position, int):
+        raise ValueError("Position must be an integer")
+    values = {"position": position, "item_id": target_item}
+    for key, maximum in (("name", 100), ("note", 280)):
+        if key in data:
+            value = data[key]
+            if value is not None and (not isinstance(value, str) or len(value) > maximum):
+                raise ValueError(f"{key.title()} must be text of {maximum} characters or fewer")
+            values[key] = value
+    if "link" in data:
+        if data["link"] is not None and not isinstance(data["link"], str):
+            raise ValueError("Link must be text")
+        values["link"] = data["link"]
+    if "latest" in data:
+        values["latest"] = to_iso(data["latest"])
+    c.execute("UPDATE subitem SET position=?,item_id=?,name=?,note=?,link=?,latest=? WHERE id=?",
+              (values["position"], values["item_id"], values.get("name", old["name"]),
+               values.get("note", old["note"]), values.get("link", old["link"]),
+               values.get("latest", old["latest"]), subitem_id))
+    return get_subitem(c, subitem_id)
+
+def delete_subitem(c, subitem_id):
+    c.execute("DELETE FROM subitem WHERE id=?", (subitem_id,))
 
 def next_name(name):
     m = re.search(r"(\d+)\s*$", name or "")
@@ -73,13 +157,18 @@ def create_item(c, d):
         raise ValueError("Year must be an integer")
     for k in ("latest", "started", "finished", "dated"):
         d[k] = to_iso(d.get(k))
+    active, potential = d.get("active", 1), d.get("potential", 0)
+    if active and potential:
+        potential = 0
+    consumable, measurable = d.get("consumable", 1), d.get("measurable", 0)
+    if consumable and measurable:
+        raise ValueError("An item cannot be both consumable and measurable")
     c.execute("""INSERT INTO item(item_id,name,type_id,subtype_id,franchise_id,series_id,latest,started,finished,
-      dated,link,increment,cumulative,total,active,potential,consumable,measurable,created_at,last_modified_at,year)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+      dated,link,active,potential,consumable,measurable,created_at,last_modified_at,year)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
       (iid, d.get("name"), d.get("type_id"), d.get("subtype_id"), d.get("franchise_id"), d.get("series_id"),
-       d["latest"], d["started"], d["finished"], d["dated"], d.get("link"), d.get("increment"),
-       d.get("cumulative"), d.get("total"), d.get("active", 1), d.get("potential", 0), d.get("consumable", 1),
-       d.get("measurable", 1), t, t, year))
+       d["latest"], d["started"], d["finished"], d["dated"], d.get("link"), active,
+       potential, consumable, measurable, t, t, year))
     if "artist_ids" in d or "artist_names_to_create" in d:
         from . import artists
         artist_ids = list(d.get("artist_ids") or [])
@@ -91,11 +180,22 @@ def create_item(c, d):
     return get_item(c, iid)
 
 EDITABLE = {"name","type_id","subtype_id","franchise_id","series_id","latest","started","finished","reminder","link",
-            "increment","cumulative","total","active","potential","consumable","measurable","year"}
+            "active","potential","consumable","measurable","year"}
 DATES = {"latest","started","finished","reminder"}
 
 def update_item(c, item_id, d):
     _fr(c, d); old = get_item(c, item_id); sets, vals = [], []
+    consumable = d.get("consumable", old["consumable"])
+    measurable = d.get("measurable", old["measurable"])
+    if consumable and measurable:
+        raise ValueError("An item cannot be both consumable and measurable")
+    active = d.get("active", old["active"])
+    potential = d.get("potential", old["potential"])
+    if active and potential:
+        if "potential" in d and "active" not in d:
+            d["active"] = 0
+        else:
+            d["potential"] = 0
     if 'franchise_id' in d and 'series_id' not in d and old['series_id'] and d['franchise_id'] != old['franchise_id']: d['series_id'] = None
     for k, v in d.items():
         if k not in EDITABLE: continue
@@ -122,7 +222,7 @@ def update_item(c, item_id, d):
 
 def continue_item(c, item_id):
     it = get_item(c, item_id)
-    keys = ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable", "total")
+    keys = ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable")
     new = create_item(c, {"name": next_name(it["name"]), "active": 1, **{k: it[k] for k in keys}})
     return get_item(c, new["item_id"])
 
@@ -133,6 +233,7 @@ def reopen(c, item_id):
     c.execute("INSERT INTO item_history VALUES(?,?,?,?,?,?,NULL)",
               (uid(), item_id, it["latest"], it["started"], it["finished"], now()))
     c.execute("UPDATE item SET latest=NULL, started=NULL, finished=NULL, active=1, repeat=repeat+1, last_modified_at=? WHERE item_id=?", (now(), item_id))
+    c.execute("UPDATE subitem SET latest=NULL WHERE item_id=?", (item_id,))
     log_event(c, item_id, event_message(c, it, "reopen", started=it["started"], latest=it["latest"], finished=it["finished"]))
     return get_item(c, item_id)
 
@@ -237,7 +338,7 @@ def add_adjacent(c, item_id, direction, name):
     if direction not in ("previous", "next"): raise ValueError("direction must be previous or next")
     name = (name or "").strip()
     if not name: raise ValueError("Give the new item a name")
-    new = create_item(c, {"name": name, "active": 1, **{k: it[k] for k in ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable", "total")}})
+    new = create_item(c, {"name": name, "active": 1, **{k: it[k] for k in ("type_id", "subtype_id", "franchise_id", "series_id", "measurable", "consumable")}})
     seriesorder.move_adjacent(c, new["item_id"], item_id, direction == "previous")
     log_event(c, new["item_id"], f"Added as the {direction} item to {it['name']}")
     return new

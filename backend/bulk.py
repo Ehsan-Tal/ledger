@@ -5,7 +5,7 @@ from .db import to_iso
 from .transfer import B, INTS
 
 KNOWN = ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
-         "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists"]
+         "active", "potential", "consumable", "measurable", "year", "artists"]
 BOOLS = {"active", "potential", "consumable", "measurable"}
 SERIES_WORD = {"video games": "Games"}  # "Title: The Games"
 

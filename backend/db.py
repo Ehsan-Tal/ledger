@@ -301,6 +301,42 @@ def _genres(c):
 
 MIGRATIONS.append(_genres)
 
+def _subitems(c):
+    # Existing items defaulted both flags on; preserve the consumable meaning.
+    c.execute("UPDATE item SET measurable=0 WHERE consumable=1 AND measurable=1")
+    for column in ("increment", "cumulative", "total"):
+        c.execute(f"ALTER TABLE item DROP COLUMN {column}")
+    c.execute("""CREATE TABLE subitem(
+        id INTEGER PRIMARY KEY NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        name TEXT CHECK(name IS NULL OR length(name)<=100),
+        latest TEXT,
+        note TEXT CHECK(note IS NULL OR length(note)<=280),
+        link TEXT,
+        created TEXT NOT NULL,
+        item_id TEXT NOT NULL REFERENCES item(item_id) ON DELETE CASCADE,
+        cover_id TEXT REFERENCES image(image_id) ON DELETE SET NULL)""")
+    c.execute("CREATE INDEX ix_subitem_item_position ON subitem(item_id, position, id)")
+    c.execute("""CREATE TRIGGER item_flags_insert BEFORE INSERT ON item
+        WHEN NEW.consumable=1 AND NEW.measurable=1
+        BEGIN SELECT RAISE(ABORT, 'An item cannot be both consumable and measurable'); END""")
+    c.execute("""CREATE TRIGGER item_flags_update BEFORE UPDATE OF consumable, measurable ON item
+        WHEN NEW.consumable=1 AND NEW.measurable=1
+        BEGIN SELECT RAISE(ABORT, 'An item cannot be both consumable and measurable'); END""")
+
+MIGRATIONS.append(_subitems)
+
+def _exclusive_status_flags(c):
+    c.execute("UPDATE item SET potential=0 WHERE active=1 AND potential=1")
+    c.execute("""CREATE TRIGGER item_status_flags_insert AFTER INSERT ON item
+        WHEN NEW.active=1 AND NEW.potential=1
+        BEGIN UPDATE item SET potential=0 WHERE item_id=NEW.item_id; END""")
+    c.execute("""CREATE TRIGGER item_status_flags_update AFTER UPDATE OF active, potential ON item
+        WHEN NEW.active=1 AND NEW.potential=1
+        BEGIN UPDATE item SET potential=0 WHERE item_id=NEW.item_id; END""")
+
+MIGRATIONS.append(_exclusive_status_flags)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s

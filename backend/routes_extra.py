@@ -157,7 +157,7 @@ def dg(kind: str, gid: str):
 
 @router.get("/cover/{kind}/{iid}")
 def cover(kind: str, iid: str):
-    t, k = images.TABLE[_k(kind)]
+    t, k, _ = images.TABLE[_k(kind)]
     with tx() as c:
         r = c.execute(f"SELECT * FROM {t} WHERE {k}=?", (iid,)).fetchone()
         if not r: raise HTTPException(404)

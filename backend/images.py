@@ -7,14 +7,16 @@ from .db import now, uid
 
 IMG_DIR = Path("data/images")
 MAX = (500, 500)
-TABLE = {"item": ("item", "item_id"), "series": ("series", "series_id"), "franchise": ("franchise", "franchise_id"),
-         "artist": ("artist", "artist_id")}
-IMAGE_TABLES = (("item", "item_id", "Item"), ("series", "series_id", "Series"),
-                ("franchise", "franchise_id", "Franchise"), ("artist", "artist_id", "Artist"))
+TABLE = {"item": ("item", "item_id", "cover_image_id"), "series": ("series", "series_id", "cover_image_id"),
+         "franchise": ("franchise", "franchise_id", "cover_image_id"), "artist": ("artist", "artist_id", "cover_image_id"),
+         "subitem": ("subitem", "id", "cover_id")}
+IMAGE_TABLES = (("item", "item_id", "Item", "cover_image_id"), ("series", "series_id", "Series", "cover_image_id"),
+                ("franchise", "franchise_id", "Franchise", "cover_image_id"), ("artist", "artist_id", "Artist", "cover_image_id"),
+                ("subitem", "id", "Subitem", "cover_id"))
 
-def _thumb(im):
+def _thumb(im, max_size=MAX):
     """Scaled copy that fits inside MAX with the aspect ratio kept; None if the image already fits (never upscales)."""
-    w, h = im.size; k = min(MAX[0] / w, MAX[1] / h, 1)
+    w, h = im.size; k = min(max_size[0] / w, max_size[1] / h, 1)
     return im.resize((max(1, int(w * k)), max(1, int(h * k))), Image.LANCZOS) if k < 1 else None
 
 def repair_thumbs(c):
@@ -36,10 +38,14 @@ def fetch(url):
     r.raise_for_status()
     return r.content
 
-def store(c, raw, source_url=None):
+def store(c, raw, source_url=None, thumb_size=MAX):
     sha = hashlib.sha256(raw).hexdigest()
     r = c.execute("SELECT image_id FROM image WHERE checksum=?", (sha,)).fetchone()
-    if r: return r[0]
+    if r:
+        iid = r[0]
+        if thumb_size != MAX:
+            _resize_thumb(c, iid, thumb_size)
+        return iid
     try:
         im = Image.open(io.BytesIO(raw)); im.load()
     except Exception:
@@ -49,21 +55,40 @@ def store(c, raw, source_url=None):
     IMG_DIR.mkdir(parents=True, exist_ok=True)
     iid = uid(); key = f"{iid}.webp"; thumb = None
     im.save(IMG_DIR / key, "WEBP", lossless=True)
-    t = _thumb(im)
+    t = _thumb(im, thumb_size)
     if t: thumb = f"{iid}.thumb.webp"; t.save(IMG_DIR / thumb, "WEBP", quality=85)
     c.execute("INSERT INTO image VALUES(?,?,?,?,?,?,?,?,?,?)",
               (iid, key, thumb, "image/webp", im.width, im.height, (IMG_DIR / key).stat().st_size, source_url, sha, now()))
     return iid
 
-def set_cover(c, kind, id_, raw=None, url=None):
-    imid = store(c, raw, url) if raw else None
-    t, k = TABLE[kind]
-    c.execute(f"UPDATE {t} SET cover_image_id=? WHERE {k}=?", (imid, id_))
+def _resize_thumb(c, image_id, size):
+    row = c.execute("SELECT storage_key,thumb_key FROM image WHERE image_id=?", (image_id,)).fetchone()
+    if not row:
+        return
+    original = IMG_DIR / row[0]
+    if not original.exists():
+        raise ValueError("The original image file is missing")
+    with Image.open(original) as source:
+        source.load()
+        thumb = _thumb(source, size)
+    key = f"{image_id}.thumb.webp" if thumb else None
+    if thumb:
+        thumb.save(IMG_DIR / key, "WEBP", quality=85)
+    c.execute("UPDATE image SET thumb_key=? WHERE image_id=?", (key, image_id))
+
+def set_cover(c, kind, id_, raw=None, url=None, thumb_size=MAX):
+    imid = store(c, raw, url, thumb_size) if raw else None
+    t, k, column = TABLE[kind]
+    c.execute(f"UPDATE {t} SET {column}=? WHERE {k}=?", (imid, id_))
     if kind == "artist":
         c.execute("UPDATE artist SET last_modified_at=? WHERE artist_id=?", (now(), id_))
 
 def cover_info(c, kind, row):
     """Item -> series -> franchise (series -> franchise; franchise alone). Returns display key + origin."""
+    if kind == "subitem":
+        imid = row.get("cover_id")
+        r = imid and c.execute("SELECT storage_key,thumb_key FROM image WHERE image_id=?", (imid,)).fetchone()
+        return {"cover": (r[1] or r[0]) if r else None, "original": r[0] if r else None, "from": "subitem" if r else None}
     chain, fid = [(kind, row.get("cover_image_id"))], None
     if kind == "artist":
         imid = row.get("cover_image_id")
@@ -97,9 +122,9 @@ def pilfer_franchise(c, franchise_id, series_id):
 
 def _image_usage(c, image_id):
     used = []
-    for table, id_column, label in IMAGE_TABLES:
+    for table, id_column, label, cover_column in IMAGE_TABLES:
         rows = c.execute(
-            f"SELECT {id_column}, name FROM {table} WHERE cover_image_id=? ORDER BY name COLLATE NOCASE",
+            f"SELECT {id_column}, name FROM {table} WHERE {cover_column}=? ORDER BY name COLLATE NOCASE",
             (image_id,),
         ).fetchall()
         used.extend({"kind": label, "id": row[0], "name": row[1]} for row in rows)
@@ -211,8 +236,8 @@ def delete_maintenance_candidates(c, selection):
             artist_ids = [row[0] for row in c.execute(
                 "SELECT artist_id FROM artist WHERE cover_image_id=?", (image_id,)
             )]
-            for table, id_column, _ in IMAGE_TABLES:
-                c.execute(f"UPDATE {table} SET cover_image_id=? WHERE cover_image_id=?", (keep_id, image_id))
+            for table, id_column, _, cover_column in IMAGE_TABLES:
+                c.execute(f"UPDATE {table} SET {cover_column}=? WHERE {cover_column}=?", (keep_id, image_id))
             if artist_ids:
                 c.execute(f"UPDATE artist SET last_modified_at=? WHERE artist_id IN ({','.join('?' for _ in artist_ids)})",
                           (now(), *artist_ids))

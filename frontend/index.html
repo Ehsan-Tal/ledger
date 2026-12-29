@@ -459,7 +459,7 @@ dialog label{display:block;text-align:left;margin:4px 0}dialog input:not([type=c
 canvas{position:fixed;inset:0;pointer-events:none}hr{opacity:.3}
 :root{--pane:#e7edf5}[data-theme=morning]{--pane:#dccca3}[data-theme=dark]{--pane:#1d2b36}
 dialog:has(.pane)::backdrop{background:#000a}
-.pane{background:var(--pane);padding:15px;margin:10px auto;border-radius:10px;text-align:center;font-family:'Inter Variable',Inter,system-ui,sans-serif;font-size:1rem}
+.pane{background:var(--pane);padding:15px;margin:1rem auto;border-radius:10px;text-align:center;font-family:'Inter Variable',Inter,system-ui,sans-serif;font-size:1rem}
 #jobs{width:calc(100vw - 2 * var(--pad));max-width:calc(100vw - 2 * var(--pad));position:relative;left:50%;transform:translateX(-50%);text-align:left}
 #jobs .job-entry{width:100%;padding:10px var(--pad);margin:10px 0;border-radius:8px;background:var(--pane);overflow:hidden}
 #jobs .job-log{width:100%;max-width:100%;overflow-x:auto;text-align:left}
@@ -482,6 +482,9 @@ dialog:has(.pane)::backdrop{background:#000a}
 .artist-pending-chip{display:inline-flex;align-items:center;gap:5px;border:1px dashed #8888;border-radius:999px;padding:2px 5px 2px 8px}.artist-pending-chip button{padding:0 4px;line-height:1}
 .artist-cover-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.artist-cover-grid img{width:100px;height:130px;object-fit:contain;background:var(--card);border-radius:5px}
 .pane .toggle-list{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.pane .toggle-list button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}.pane .pr label{margin:0;min-width:0}.pane .pr label>span,.pane .combo>span{display:block;font-size:.75em}
+.list-pane>h3{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;margin:0 0 8px}.list-pane>h3 span{text-align:center}.list-pane>h3 button{min-width:2.4rem}.list-pane>h3 button:disabled{color:#8886;border-color:#8883;opacity:.55;cursor:default}
+.subitem-list{display:flex;flex-direction:column;gap:.4rem}.subitem-card{display:grid;grid-template-columns:20% minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);column-gap:.6rem;row-gap:0;align-items:center;width:calc(100% - 1rem);height:5rem;margin:.8rem auto;padding:.6rem;border:1px solid #8886;border-radius:5px;background:var(--card);box-shadow:none;text-align:left;overflow:hidden;cursor:pointer}.subitem-card img{grid-area:1/1/3/2;width:100%;height:100%;object-fit:contain;background:color-mix(in srgb,var(--card) 88%,var(--fg) 12%)}.subitem-card .subitem-name{grid-area:1/2/2/3}.subitem-card .subitem-latest{grid-area:2/2/3/3}.subitem-card .subitem-name,.subitem-card .subitem-latest,.subitem-card .subitem-note{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.subitem-card.has-note{height:8rem;grid-template-rows:minmax(0,1fr) minmax(0,1fr) 3rem}.subitem-card .subitem-note{grid-area:3/1/4/3;padding-left:2ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:normal;line-height:1rem}.subitem-add{display:block;width:fit-content;max-width:100%;margin:.4rem auto;padding:3px 9px;border:1px solid #8886;border-radius:5px;background:color-mix(in srgb,var(--card) 70%,transparent);opacity:.72;text-align:center}
+.subtype-row{display:grid;grid-template-columns:minmax(80px,.7fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;text-align:left}.subtype-row label{min-width:0;margin:0}.subtype-row input{width:100%;min-width:0}.subtype-row button{white-space:nowrap}@media(max-width:600px){.subtype-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.subtype-row strong{grid-column:1/-1}}
 .combo{min-width:0;text-align:left}.pane input:disabled,.ts-wrapper.disabled{opacity:.5}
 .pane .fl{min-width:0}.pane .fl>span{display:block;font-size:.75em}.pane .flatpickr-wrapper{display:block}
 .pane .fl:nth-child(2) .flatpickr-calendar.static{left:auto;right:0}
@@ -504,7 +507,7 @@ dialog .ts-control>input{width:auto}dialog .flatpickr-calendar select{width:auto
 @media(max-width:480px){.tb .tx,.tb input{display:none}.tb .mag{display:inline-block}.tb.open .mag{display:none}.tb.open input{display:block;flex:1 1 100%}.tb .nw,.tb .mc{min-width:40px}}
 .gallery,.pane{box-shadow:0 2px 6px rgba(0,0,0,.18)}
 [data-theme=dark] .gallery,[data-theme=dark] .pane{box-shadow:0 0 10px rgba(190,220,255,.14),inset 0 0 8px rgba(190,220,255,.08)}
-[data-theme=morning] .pane{box-shadow:inset 5px 5px 10px rgba(112,83,43,.22),inset -4px -4px 9px rgba(255,249,228,.78);border:1px solid rgba(112,83,43,.08)}
+[data-theme=morning] .pane{box-shadow:inset 5px 5px 10px rgba(112,83,43,.22);border:1px solid rgba(112,83,43,.08)}
 #nav-pane{container-type:inline-size}
 #nav-pane .nav{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;margin:0}
 #nav-pane .nav>button{min-width:0;flex:0 1 auto}
@@ -2537,24 +2540,25 @@ function bindLongPress(el,action){let timer=null,held=false;const clear=()=>{if(
  return ()=>held;
 }
 function card(it,s,reload){if(s==='artists')return artistCard(it,reload);if(COLL[s])return collCard(it,COLL[s],reload);const o=appState.sections[s]?.card||{strip:true,props:['cover','link','latest','finished']},profile=cardProfile(s,it,o),on=k=>profile.props.includes(k),c=document.createElement('div');c.className='card';c.style.setProperty('--s',(o.strip&&COL[it.strip])||'transparent');
- c.innerHTML=`${on('cover')&&it.cover?`<img loading="lazy" decoding="async" src="/images/${esc((appState.sections[s]?.size>500&&it.cover_full)||it.cover)}" alt="">`:''}${profile.hide_name===true?'':`<span class=t>${esc(it.name||'(unnamed)')}</span>`}${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('active')?`<small>${it.active?'Active':'Inactive'}</small>`:''}${on('repeat')&&it.repeat?`<small>Repeat ×${it.repeat}</small>`:''}${on('progress')&&it.total!=null&&+it.total>0&&it.cumulative!=null?`<progress class=progress max="${Math.max(0,+it.total)}" value="${Math.max(0,Math.min(+it.cumulative,+it.total))}" aria-label="Progress ${+it.cumulative} of ${+it.total}"></progress>`:''}${on('link')&&it.link?`<a class="card-link ${s==='daily'&&profile===o.profiles?.[0]?'compact-card-link':''}" href="${esc(safeUrl(it.link.trim())||'#')}" target="_blank" rel="noopener noreferrer" title="${esc(it.link)}"><span class=card-link-text>${esc(it.link)}</span></a>`:''}`;
+ c.innerHTML=`${on('cover')&&it.cover?`<img loading="lazy" decoding="async" src="/images/${esc((appState.sections[s]?.size>500&&it.cover_full)||it.cover)}" alt="">`:''}${profile.hide_name===true?'':`<span class=t>${esc(it.name||'(unnamed)')}</span>`}${on('subtype')&&it.subtype_name?`<small>${esc(it.subtype_name)}</small>`:''}${on('franchise')&&it.franchise_name?`<small>${esc(it.franchise_name)}</small>`:''}${on('series')&&it.series_name?`<small>${esc(it.series_name)}</small>`:''}${on('started')&&it.started?`<small class=lk title="Started">Started ${fmt(it.started)}</small>`:''}${(on('latest')&&it.latest)||(on('finished')&&it.finished)?`<div class=dr><small title="Latest">${on('latest')&&it.latest?fmt(it.latest):''}</small><small title="Finished">${on('finished')&&it.finished?fmt(it.finished):''}</small></div>`:''}${on('active')?`<small>${it.active?'Active':'Inactive'}</small>`:''}${on('repeat')&&it.repeat?`<small>Repeat ×${it.repeat}</small>`:''}${on('progress')&&it.consumable&&it.list_count>0?`<progress class=progress max="${it.list_count}" value="${Math.min(it.progress_count||0,it.list_count)}" aria-label="Progress ${it.progress_count||0} of ${it.list_count}"></progress>`:''}${on('link')&&it.link?`<a class="card-link ${s==='daily'&&profile===o.profiles?.[0]?'compact-card-link':''}" href="${esc(safeUrl(it.link.trim())||'#')}" target="_blank" rel="noopener noreferrer" title="${esc(it.link)}"><span class=card-link-text>${esc(it.link)}</span></a>`:''}`;
  const wasLongPressed=bindLongPress(c,()=>edit(it.item_id,s,reload));
  c.onclick=e=>{if(e.target.closest('a')||wasLongPressed())return;runPress(it,s,c,reload)};
  c.oncontextmenu=e=>{e.preventDefault();edit(it.item_id,s,reload)};return c}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dmy=d=>d?dayjs(new Date(d)).format('DD-MM-YYYY'):'';
+const subitemDate=d=>d?dayjs(new Date(d)).format('HH:mm - DD-MM-YY'):'';
 function closeOnBackdrop(d){if(!d._closeOnBackdrop){d.addEventListener('click',e=>{if(e.target===d&&(!d._beforeClose||d._beforeClose()))d.close()});d._closeOnBackdrop=true}if(!d._cancelGuard){d.addEventListener('cancel',e=>{if(d._beforeClose&&!d._beforeClose())e.preventDefault()});d._cancelGuard=true}}
 function captureItemDraft(d){const form=d.querySelector('#props-pane');if(!form)return null;const draft={};form.querySelectorAll('input,select').forEach(x=>{if(x.closest('.ts-wrapper'))return;const value=x.type==='checkbox'?x.checked:x.value;if(x.id)draft[x.id]=value;if(x.name)draft[x.name]=value});draft.franchise_id=d._itemPickers?.franchise.getValue()||'';draft.series_id=d._itemPickers?.series.getValue()||'';draft.subtype_id=d._itemPickers?.subtype.getValue()||'';draft.artist_ids=d._artistPicker?.getValue()||[];draft.genre_ids=d._genrePicker?.getValue()||[];draft.artist_options=draft.artist_ids.map(value=>({value:String(value),text:d._artistPicker.options[value]?.text||'',color:d._artistPicker.options[value]?.color}));draft.artist_names_to_create=[...(d._stagedArtistNames||[])];return draft}
 function preserveItemDraft(d){const draft=captureItemDraft(d);draft._initialItemDraft=d._initialItemDraft;draft._artistQuery=d._artistPicker?.control_input.value||'';return draft}
 function itemDraftReturn(id,s,reload,subtypeId,draft){const restore=()=>edit(id,s,reload,subtypeId,draft);restore.isDirty=()=>{const {_initialItemDraft,_artistQuery,...content}=draft;return JSON.stringify(content)!==_initialItemDraft};return restore}
 function confirmDiscardPreservedItemDraft(returnToItem){return !returnToItem?.isDirty?.()||confirm('Discard the unsaved item draft and open this item?')}
-async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=await api('types');const kind=sectionType(s),it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==kind)?.type_id,subtype_id:subtypeId===TOOLING_UNASSIGNED?null:subtypeId,active:1,potential:0,consumable:1,measurable:1,artist_ids:[],...(!draft&&presets?{name:presets.name||'',potential:presets.potential?1:0,year:presets.year??null}:{})};
+async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=await api('types');const kind=sectionType(s),it=id?await api('items/'+id):{type_id:T.types.find(t=>t.name==kind)?.type_id,subtype_id:subtypeId===TOOLING_UNASSIGNED?null:subtypeId,active:1,potential:0,consumable:1,measurable:0,artist_ids:[],...(!draft&&presets?{name:presets.name||'',potential:presets.potential?1:0,year:presets.year??null}:{})};
+ if(it.active&&it.potential)it.potential=0;
  if((T.types.find(x=>x.type_id==it.type_id)||{}).name=='tools'){if(!id&&!draft&&presets){if(presets.subtypeValues?.length){const match=T.subtypes.find(x=>x.type_id===it.type_id&&presets.subtypeValues.some(value=>value===x.name||value===String(x.subtype_id)));if(match)it.subtype_id=match.subtype_id}}
   return toolEdit(id,it,T,reload)}
  const genreList=await api('genres');
  const d=$('#dlg');
  const f=(k,l,v=it[k],x='')=>`<div class=fl><span>${l}</span><input id="${k}-prop-id" aria-label="${l}" name=${k} value="${esc(v)}" ${x}></div>`;
- const num=(k,l,m)=>`<div data-s=${m}>${f(k,l,it[k],'type=number min=0 step=1 inputmode=numeric onkeydown="if(event.key==\'-\')event.preventDefault()" oninput="if(this.value<0)this.value=0"')}</div>`;
  const tg=(k,id2)=>`<label class="tg ${it[k]?'is-on':'is-off'}"><input type=checkbox id="${id2}" name=${k} ${it[k]?'checked':''}>${k[0].toUpperCase()+k.slice(1)}</label>`;
  const cb=(k,l)=>`<div class=combo><span>${l}</span><select id="${k}-prop-id" name=${k}_id aria-label="${l}"><option value=""></option></select></div>`;
  const act=(i,t,x)=>`<button class=act id="act-${i}" ${x}>${t}</button>`;
@@ -2583,14 +2587,15 @@ async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=
   <div class=combo><span>Genre</span><select id=genres-prop-id multiple aria-label="Genres"></select><button type=button class=act id=genre-pilfer>Pilfer from parents</button></div>
   <div class="pr type-subtype"><div class=fl><span>Type</span><input id="type-prop-id" aria-label="Type" value="${esc(typeName)}" readonly disabled></div>${cb('subtype','Subtype')}<div class=fl><span id=year-label>Origin year${Number(it.year)<0?` (${Math.abs(Number(it.year))} BCE)`:''}</span><input id=year-prop-id aria-label="Origin year; negative values are BCE" name=year value="${esc(it.year??'')}" type=number step=1 inputmode=decimal></div></div>
   <div class="pr c4">${f('started','Started',dmy(it.started))}${f('latest','Latest',dmy(it.latest))}${f('finished','Finished',dmy(it.finished))}${f('reminder','Reminder',dmy(it.reminder))}</div>
-  <div class="pr c4">${num('increment','Increment','cm')}${num('cumulative','Cumulative','cm')}${num('total','Total','c')}<span></span></div>
+  <div id=item-list-summary>${it.consumable?`Total: ${it.list_count||0}; Progress: ${it.progress_count||0}`:`Cumulative: ${it.list_count||0}`}</div>
   <div class=pr>${tg('active','active-prop-id')}${tg('potential','potential-prop-id')}</div>
   <div class=pr>${tg('consumable','consumable-prop-id')}${tg('measurable','measurable-id')}<span></span><span></span></div></section>
  <section class=pane id=action-pane><p>${act('save','Save Changes','value=save')}${id?act('finish','Finish','value=finish')+(it.can_reclose?act('reclose','Reclose','value=reclose'):act('reopen','Reopen','value=reopen'))+act('delete','Delete','value=del formnovalidate')+act('kick','Kick the Can','type=button'):''}${act('close','Close','value=x formnovalidate')}</p>
   ${id?`<p>${act('breakup','Break up\u2026','type=button')}${act('franchise','Make franchise &amp; series','type=button'+(it.franchise_id||it.series_id?' disabled title="Already in a franchise or series"':''))}</p><p id=bu hidden>Break into <input id=bun type=number min=2 max=100 value=2 style="width:4.5em"> <select id=buw>${bw.map(w=>`<option>${w}</option>`).join('')}</select> ${act('breakup-go','Break up','type=button')}<br><small>Keeps the name ("${esc(it.name)} ${bw[0]} 1"\u2026), franchise and series.</small></p>`:''}</section>
+ ${id?'<section class="pane list-pane" id=list-pane><h3><button type=button id=list-prev aria-label="Previous page" title="Previous page">◀</button><span id=list-title>List</span><button type=button id=list-next aria-label="Next page" title="Next page">▶</button></h3><div id=list-content class=subitem-list></div></section>':''}
  ${id?'<section class=pane id=events-pane><div class=note><input id="note-id" maxlength=140 placeholder="Add a note (140 max)"><button id="btn-note" value=note>Add</button></div><div id="events-id" class=events></div></section>':''}</form>`;
  closeOnBackdrop(d);d.showModal();
- if(id)loadEv(id,null);if(id)coverUI($('#cov'),'item',id);
+ if(id){loadEv(id,null);coverUI($('#cov'),'item',id);setupSubitemList(it,s,reload,d)}
  d.querySelectorAll('[data-go]').forEach(b=>b.onclick=async()=>{if(!confirmDiscardForAction())return;const k=b.dataset.go;
   if(k!='series'&&!nv[k]){const name=prompt(`Add a new item as the ${k} item in "${nv.series_name}". Name:`,nv.suggest?.[k]||'');if(name===null)return;
    try{const n=await api(`items/${id}/adjacent`,'POST',{direction:k,name});toast('Item added to the series');d.close();reload();edit(n.item_id,s,reload)}catch(x){toast(x.message)}return}
@@ -2599,8 +2604,8 @@ async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=
  const bub=$('#act-breakup');if(bub){bub.onclick=()=>$('#bu').hidden=!$('#bu').hidden;
   $('#act-breakup-go').onclick=async()=>{if(!confirmDiscardForAction())return;const n=+$('#bun').value,w=$('#buw').value;if(!confirm(`Break "${it.name}" into ${n} items (${w} 1\u2013${n})?`))return;try{await api(`items/${id}/break-up`,'POST',{count:n,word:w});toast(`Broken up into ${n}`);d.close();reload()}catch(x){toast(x.message)}};
   const mf=$('#act-franchise');if(mf)mf.onclick=async()=>{if(!confirmDiscardForAction())return;if(!confirm(`Make a franchise and series named after "${it.name}"?`))return;try{await api(`items/${id}/make-franchise`,'POST');toast('Franchise and series created');d.close();reload()}catch(x){toast(x.message)}}}
- const vis=()=>{const F=d.querySelector('form'),c=F.consumable.checked,m=F.measurable.checked;d.querySelectorAll('[data-s]').forEach(x=>x.hidden=x.dataset.s=='cm'?!(c||m):!c)};
- d.querySelectorAll('[name=consumable],[name=measurable]').forEach(x=>x.onchange=vis);vis();
+ d.querySelectorAll('[name=consumable],[name=measurable]').forEach(x=>x.onchange=()=>{const other=d.querySelector(`[name=${x.name==='consumable'?'measurable':'consumable'}]`);if(x.checked)other.checked=false;[x,other].forEach(input=>{input.parentNode.classList.toggle('is-on',input.checked);input.parentNode.classList.toggle('is-off',!input.checked)})});
+ d.querySelectorAll('[name=active],[name=potential]').forEach(x=>x.onchange=()=>{const other=d.querySelector(`[name=${x.name==='active'?'potential':'active'}]`);if(x.checked)other.checked=false;[x,other].forEach(input=>{input.parentNode.classList.toggle('is-on',input.checked);input.parentNode.classList.toggle('is-off',!input.checked)})});
  const nt=$('#note-id');if(nt)nt.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nt.nextElementSibling.click()}};
  d.querySelectorAll('.tg input').forEach(x=>x.addEventListener('change',()=>{x.parentNode.classList.toggle('is-on',x.checked);x.parentNode.classList.toggle('is-off',!x.checked)}));
  const pairs=(a,k)=>a.map(x=>({value:String(x[k]),text:x.name}));
@@ -2667,7 +2672,7 @@ async function edit(id,s,reload,subtypeId=null,draft=null,presets=null){const T=
   const body={};new FormData(e.target).forEach((v,k)=>body[k]=v===''?null:v);body.artist_ids=artistPicker.getValue().map(String);body.genre_ids=genrePicker.getValue().map(String);body.artist_names_to_create=[...(d._stagedArtistNames||[])];body.year=body.year==null||body.year===''?null:+body.year;if(!('series_id' in body))body.series_id=null;
   ['franchise_id','subtype_id'].forEach(k=>body[k]=body[k]||null);
   ['active','potential','consumable','measurable'].forEach(k=>body[k]=e.target[k].checked?1:0);
-  ['increment','cumulative','total'].forEach(k=>body[k]=body[k]==null?null:+body[k]);delete body.nt;
+  delete body.nt;
   try{if(a=='save'){id?await api('items/'+id,'PATCH',body):await api('items',"POST",{...body,type_id:it.type_id});toast('Saved')}
    else if(a=='finish'){const r=await api(`items/${id}/finish`,'POST');celebrate();
    if(r.next_item_id&&confirm('Open the next item?')){d.close();reload();return edit(r.next_item_id,s,reload)}
@@ -2697,6 +2702,60 @@ async function toolEdit(id,it,T,reload){const d=$('#dlg'),sub=T.subtypes.filter(
 const ts=d=>d?dayjs(new Date(d)).format('YYYY-MM-DD HH:mm:ss'):'';
 async function loadEv(id,before){const ev=await api(`items/${id}/events?limit=10`+(before?'&before='+before:''));
  $('#events-id').innerHTML=ev.map(e=>`<div><small>${ts(e.occurred_at)}: ${esc(e.event_message)} ${e.note?'— '+esc(e.note):''}</small></div>`).join('')}
+const subitemPageCache=new Map();
+function setupSubitemList(item,section,reload,dialog){
+ const heading=$('#list-title'),content=$('#list-content'),summary=$('#item-list-summary'),previous=$('#list-prev'),next=$('#list-next');
+ const cachedPage=item.active?subitemPageCache.get(item.item_id):null;
+ if(!item.active)subitemPageCache.delete(item.item_id);
+ const state={items:[],page:Math.max(1,cachedPage||1)},pageSize=4;
+ const label=()=>state.items.length?`List — ${state.items.length} ${item.subunit||'sessions'} (${state.page}/${totalPages()})`:'List';
+ const totalPages=()=>Math.max(1,Math.ceil(state.items.length/pageSize));
+ const syncPaging=()=>{
+  state.page=Math.min(state.page,totalPages());
+  if(item.active)subitemPageCache.set(item.item_id,state.page);
+  previous.disabled=state.page===1;next.disabled=state.page===totalPages();
+  previous.title=`Previous page (${state.page} of ${totalPages()})`;next.title=`Next page (${state.page} of ${totalPages()})`;
+ };
+ const draw=()=>{
+  const unit=item.subunit||'sessions',ordered=[...state.items].sort((a,b)=>a.position-b.position||a.id-b.id),pageItems=ordered.slice((state.page-1)*pageSize,state.page*pageSize).reverse();
+  const add=item.active||item.potential?'<button type=button class=subitem-add>Create a blank subitem</button>':'';
+  content.innerHTML=add+pageItems.map(subitem=>{const name=`${subitem.name||unit} ${subitem.position}`;return `<button type=button class="subitem-card ${subitem.note?'has-note':''}" data-subitem-id="${subitem.id}">${subitem.cover?`<img loading=lazy decoding=async src="/images/${esc(subitem.cover)}" alt="">`:'<span></span>'}<span class=subitem-name title="${esc(name)}">${esc(name)}</span><span class=subitem-latest>${subitem.latest?subitemDate(subitem.latest):''}</span>${subitem.note?`<span class=subitem-note title="${esc(subitem.note)}">${esc(subitem.note)}</span>`:''}</button>`}).join('');
+  heading.textContent=label();
+  syncPaging();
+  content.querySelectorAll('.subitem-card').forEach(card=>{const subitem=state.items.find(x=>String(x.id)===card.dataset.subitemId),open=()=>subitemEdit(subitem.id,item,section,reload);let held=false;
+   card.addEventListener('pointerdown',e=>{held=false;if(e.pointerType==='mouse')return;const timer=setTimeout(()=>{held=true;open()},600);const clear=()=>{clearTimeout(timer);card.removeEventListener('pointerup',clear);card.removeEventListener('pointercancel',clear);card.removeEventListener('pointermove',clear)};card.addEventListener('pointerup',clear,{once:true});card.addEventListener('pointercancel',clear,{once:true});card.addEventListener('pointermove',clear,{once:true})});
+   card.onclick=async()=>{if(held)return;if(item.consumable&&!subitem.latest){try{await api(`subitems/${subitem.id}/date`,'POST');await refresh()}catch(error){toast(error.message)}}else open()};
+   card.oncontextmenu=e=>{e.preventDefault();if(!held)open()};
+  });
+  const addButton=content.querySelector('.subitem-add');if(addButton)addButton.onclick=async()=>{try{await api(`items/${item.item_id}/subitems`,'POST',{});await refresh()}catch(error){toast(error.message)}};
+ };
+ const refresh=async()=>{content.textContent='Loading…';try{state.items=await api(`items/${item.item_id}/subitems`)}catch(error){content.textContent=`Could not load list: ${error.message}`;toast(error.message);return}
+  heading.textContent=label(state.items.length);summary.textContent=item.consumable?`Total: ${state.items.length}; Progress: ${state.items.filter(x=>x.latest).length}`:`Cumulative: ${state.items.length}`;syncPaging();draw();
+ };
+ previous.onclick=()=>{if(state.page>1){state.page--;if(item.active)subitemPageCache.set(item.item_id,state.page);draw()}};
+ next.onclick=()=>{if(state.page<totalPages()){state.page++;if(item.active)subitemPageCache.set(item.item_id,state.page);draw()}};
+ refresh();
+}
+async function subitemEdit(id,item,section,reload,parentDraft=null){
+ const d=$('#dlg');if(!parentDraft&&d.open&&d.querySelector('#props-pane'))parentDraft=preserveItemDraft(d);d.close();
+ const restore=()=>{if(parentDraft)edit(item.item_id,section,reload,null,parentDraft);else edit(item.item_id,section,reload)};
+ let subitem;try{subitem=await api(`subitems/${id}`)}catch(error){toast(error.message);restore();return}
+ const unit=item.subunit||'sessions',title=subitem.name||unit;
+ d.innerHTML=`<form method=dialog><h3 class=edit-title>Edit subitem — ${esc(title)}</h3><section id=subitem-cov class=pane></section><section class=pane><h4>Properties</h4>
+  <label>Position<input name=position type=number step=1 value="${subitem.position}"></label><label>Name<input name=name maxlength=100 value="${esc(subitem.name||'')}"></label><label>Link<input name=link value="${esc(subitem.link||'')}"></label><label>Latest (DD-MM-YYYY)<input id=subitem-latest name=latest value="${esc(dmy(subitem.latest))}"></label>
+  <label>Note<input name=note maxlength=280 value="${esc(subitem.note||'')}"></label><label>Authors<input value="Not available yet" disabled></label></section>
+  <section class=pane><h4>Actions</h4><button value=save>Save</button> <button value=del>Delete</button> <button type=button id=subitem-new>Create new subitem</button> <button value=x formnovalidate>Close</button></section></form>`;
+ closeOnBackdrop(d);d.showModal();coverUI($('#subitem-cov'),'subitem',id);
+ flatpickr($('#subitem-latest'),{dateFormat:'d-m-Y',allowInput:true,static:true,disableMobile:true});
+ d.addEventListener('close',()=>{if(d._returnToItem!==false)restore();d._returnToItem=true},{once:true});
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const action=e.submitter?.value;if(action==='x'||!action){d.close();return}
+  if(action==='del'){if(!confirm('Delete this subitem?'))return;try{await api(`subitems/${id}`,'DELETE');d.close()}catch(error){toast(error.message)}return}
+  const body={};new FormData(e.target).forEach((value,key)=>body[key]=value===''?null:value);body.position=body.position==null?null:+body.position;
+  try{await api(`subitems/${id}`,'PATCH',body);if(action==='save'){d.close();return}}
+  catch(error){toast(error.message);return}
+ };
+ $('#subitem-new').onclick=async()=>{const body={};new FormData(d.querySelector('form')).forEach((value,key)=>body[key]=value===''?null:value);body.position=body.position==null?null:+body.position;try{await api(`subitems/${id}`,'PATCH',body);const fresh=await api(`items/${item.item_id}/subitems`,'POST',{});d._returnToItem=false;d.close();subitemEdit(fresh.id,item,section,reload,parentDraft)}catch(error){toast(error.message)}};
+}
 const COLL={franchises:'franchise',series:'series'};
 function artistCard(it,reload){
  const roles=(it.roles||[]).map(role=>`<small class=artist-role>${esc(role)}</small>`).join('');
@@ -2939,14 +2998,14 @@ async function renderSettings(m){let [cfg,T,genreList,roleList]=await Promise.al
  m.innerHTML=`<h1>Settings</h1>
  <section class=pane><h2>Genres</h2><p>Add Genre choices here. Item, Franchise, Series, and Artist selectors only accept Genres from this list.</p><label>New Genre<input id=genre-name maxlength=100></label><button type=button id=genre-add>Add Genre</button><div id=genre-catalog>${genreList.map(genre=>`<span class=genre-chip>${esc(genre.name)}</span>`).join('')}</div></section>
  <section class=pane><h2>Artist roles</h2><p>Add roles here; Artist editors can select roles from this list.</p><label>New role<input id=artist-role-name maxlength=100></label><button type=button id=artist-role-add>Add role</button><div id=artist-role-catalog>${roleList.map(role=>`<span class=genre-chip>${esc(role)}</span>`).join('')}</div></section>
- <section class=pane><h2>Item subtypes</h2><p>Each subtype belongs to one Type. Unit and Subunit are optional.</p><label>Type <select id=subtype-type>${T.types.map(type=>`<option value="${esc(type.type_id)}">${esc(type.name)}</option>`).join('')}</select></label><label>Subtype name <input id=subtype-name maxlength=100></label><div class=pr><label>Unit <input id=subtype-unit maxlength=100></label><label>Subunit <input id=subtype-subunit maxlength=100></label></div><button type=button id=subtype-add>Add subtype</button><div id=subtype-catalog></div></section>
+ <section class=pane><h2>Item subtypes</h2><p>Each subtype belongs to one Type. Unit and Subunit are optional.</p><label>Type <select id=subtype-type>${T.types.map(type=>`<option value="${esc(type.type_id)}">${esc(type.name)}</option>`).join('')}</select></label><label>Subtype name <input id=subtype-name maxlength=100></label><div class=pr><label>Unit <input id=subtype-unit maxlength=100></label><label>Subunit <input id=subtype-subunit maxlength=100></label></div><button type=button id=subtype-add>Add subtype</button><label>Filter subtypes <select id=subtype-filter><option value=custom selected>With custom unit/subunit</option><option value=plain>Without custom unit/subunit</option><option value=all>All</option></select></label><div id=subtype-catalog></div></section>
  <section class=pane><h2>Strip status rules</h4><div>${STRIP_STATUS_ORDER.map(status=>`${STRIP_STATUS_STYLES[status].label} <input type=color data-strip-color="${status}" value="${stripColor(cfg,status)}">`).join(' ')} <button id=cres>Reset colors</button></div><br><p>Statuses are evaluated in this order: Potential, Future, Finished, In Progress, Lapsed.</p><div id=strip-global></div><br><h4>Section overrides</h4><div id=strip-section-overrides></div></section>
  <section class=pane><h4>Restore data</h4><div><p><button id=ez>Export everything (zip)</button></p><p>Import zip (replaces all data): <input type=file id=iz accept=".zip"></p></div></section>
  <section class=pane><h4>Mass insert items</h4><div><p><button id=bi-template>Download CSV template</button></p><p>Type for rows without a valid type: <select id=bt><option value="">\u2014 (my CSV has a type column)</option>${T.types.map(t=>`<option>${t.name}</option>`).join('')}</select></p><p>Artists must be as so (note the quotation marks) <code>["Artist One","Artist Two"]</code>.</p><p>Insert CSV: <input type=file id=ib accept=".csv"></p></div></section>
- <section class=pane><h4>Mass update</h4><div><p><b>1. Export</b> \u2014 update <select id=uk><option value=item>items</option><option value=franchise>franchises</option><option value=series>series</option></select></p>
+ <section class=pane><h4>Mass update</h4><div><p><b>1. Export</b> \u2014 update <select id=uk><option value=item>items</option><option value=subitem>subitems</option><option value=franchise>franchises</option><option value=series>series</option></select></p>
  <p>Properties to update:</p><div id=up></div>
  <p>Covers: <select id=uc><option value=none>don't update covers</option><option value=all>all rows</option><option value=missing>only rows without a cover</option></select> <button id=ue>Export for update</button></p>
- <br><p><b>2. Import the edited CSV</b> (exactly one of item_id, franchise_id or series_id)</p><p>CSV: <input type=file id=uf accept=".csv"></p>
+ <br><p><b>2. Import the edited CSV</b> (one ID column; subitem rows also require matching item_id and item_name)</p><p>CSV: <input type=file id=uf accept=".csv"></p>
  <p>image_key, allow a <code>new_images</code> folder <input type=file id=ud webkitdirectory multiple> or a zip of it <input type=file id=uz accept=".zip"></p><p><button id=ur>Run update</button></p></div></section>
  <section class=pane><h4>Image cleanup</h4><p>Review image files and records before deleting. Used duplicate images are reassigned to the keeper you choose.</p>
  <p><button id=im-scan>Scan images</button> <button id=im-delete disabled>Delete selected</button></p><div id=im-report></div></section>
@@ -2955,7 +3014,11 @@ async function renderSettings(m){let [cfg,T,genreList,roleList]=await Promise.al
  const globalStatus=cfg['strip_status:global']||{in_progress_weeks:2,lapsed_months:3,disabled:[]};
  const renderSubtypeCatalog=()=>{
   const types=new Map(T.types.map(type=>[type.type_id,type.name]));
-  $('#subtype-catalog').innerHTML=T.subtypes.map(subtype=>`<div class=setting-row><b>${esc(types.get(subtype.type_id)||'Unassigned')}</b><span>${esc(subtype.name)}</span><small>${[subtype.unit,subtype.subunit].filter(Boolean).map(esc).join(' / ')}</small></div>`).join('');
+  const catalog=$('#subtype-catalog');
+  catalog.innerHTML=T.subtypes.map(subtype=>`<div class=subtype-row data-subtype-id="${esc(subtype.subtype_id)}" data-custom="${Boolean(subtype.unit?.trim()||subtype.subunit?.trim())}"><strong>${esc(types.get(subtype.type_id)||'Unassigned')}</strong><label>Name<input data-subtype-field=name maxlength=100 value="${esc(subtype.name)}"></label><label>Unit<input data-subtype-field=unit maxlength=100 value="${esc(subtype.unit||'')}"></label><label>Subunit<input data-subtype-field=subunit maxlength=100 value="${esc(subtype.subunit||'')}"></label><button type=button data-subtype-save>Save</button></div>`).join('');
+  const applyFilter=()=>{const mode=$('#subtype-filter').value;catalog.querySelectorAll('.subtype-row').forEach(row=>{row.hidden=mode!=='all'&&String(row.dataset.custom)===(mode==='custom'?'false':'true')})};
+  $('#subtype-filter').onchange=applyFilter;applyFilter();
+  catalog.querySelectorAll('[data-subtype-save]').forEach(button=>button.onclick=async()=>{const row=button.closest('.subtype-row'),value=field=>row.querySelector(`[data-subtype-field=${field}]`).value.trim();try{await api(`subtypes/${row.dataset.subtypeId}`,'PATCH',{name:value('name'),unit:value('unit')||null,subunit:value('subunit')||null});T=await api('types');renderSubtypeCatalog();toast('Subtype saved')}catch(error){toast(error.message)}});
  };
  renderSubtypeCatalog();
  $('#artist-role-add').onclick=async()=>{const input=$('#artist-role-name'),name=input.value.trim();if(!name){toast('Role name is required');return}try{await api('artist-roles','POST',{name});input.value='';roleList=await api('artist-roles');$('#artist-role-catalog').innerHTML=roleList.map(role=>`<span class=genre-chip>${esc(role)}</span>`).join('');toast('Artist role added')}catch(error){toast(error.message)}};
@@ -3069,7 +3132,7 @@ async function renderSettings(m){let [cfg,T,genreList,roleList]=await Promise.al
  $('#iz').onchange=e=>confirm('This replaces ALL current data. Continue?')&&start('zip-import',e.target.files[0]);
  $('#bi-template').onclick=()=>{window.location.href='/api/export/insert-template'};
  $('#ib').onchange=e=>{start('csv-insert',e.target.files[0],$('#bt').value);e.target.value=''};
- const UP={item:['name','type','subtype','franchise','series','year','artists','latest','started','finished','link','active','potential','consumable','measurable','increment','cumulative','total'],franchise:['name'],series:['name','franchise']};
+ const UP={item:['name','type','subtype','franchise','series','year','artists','latest','started','finished','link','active','potential','consumable','measurable'],subitem:['position','name','latest','note','link'],franchise:['name'],series:['name','franchise']};
  const drawUp=()=>{$('#up').innerHTML=UP[$('#uk').value].map(p=>`<label style="display:inline-block;margin:2px 8px"><input type=checkbox value=${p}> ${p}</label>`).join('')};$('#uk').onchange=drawUp;drawUp();
  $('#ue').onclick=async()=>{const kind=$('#uk').value,props=[...$('#up').querySelectorAll('input:checked')].map(x=>x.value);
   const r=await fetch(`/api/export/update?kind=${kind}&props=${props.join(',')}&covers=${$('#uc').value}`);if(!r.ok){toast((await r.json()).detail||'Failed');return}
@@ -3095,14 +3158,14 @@ function showCsv(r){const rows=[...r.failed.map(f=>[f.line,'failed',f.error,JSON
  $('#res').innerHTML=`<p>${r.inserted!=null?'Inserted '+r.inserted+', updated':'Updated'} ${r.updated}, ${r.skipped!=null?'skipped '+r.skipped+' (already exist), ':''}${r.covers_ok!=null?'covers ok '+r.covers_ok+', covers failed '+r.covers_failed+', ':''}failed ${r.failed.length}.${r.dropped_columns.length?' Dropped columns: '+esc(r.dropped_columns.join(', ')):''}</p>`+r.failed.map(f=>`<p style="color:#b45309;background:#fef3c7;border-radius:6px">Line ${f.line}: ${esc(f.error)}</p>`).join('')+r.dropped.map(d=>`<p><small>Line ${d.line}: dropped ${esc(d.column)} = ${esc(d.value)}</small></p>`).join('');
  if(rows.length){const b=document.createElement('button');b.textContent='Download problems (csv)';b.onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const u=URL.createObjectURL(new Blob([['line,kind,detail,data',...rows.map(r=>r.map(q).join(','))].join('\n')],{type:'text/csv'}));Object.assign(document.createElement('a'),{href:u,download:'import-problems.csv'}).click()};$('#res').append(b)}}
 api('config').then(cfg=>{applyColors(cfg);if(cfg.mode)setMode(cfg.mode==='light'?'morning':cfg.mode)}).catch(()=>{});
-const PRESS_LABELS={touch:'Mark progress (latest, started, increment) + event',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',link:'Open the item\u2019s link (if it has one)',google:'Open Google search'};
-const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (cumulative / total)',active:'Active / inactive'};
+const PRESS_LABELS={touch:'Mark progress and update dates',event:'Log event ("Watched an episode\u2026")',want:'Log "Pined for\u2026" event',confetti:'Confetti',noaction:'No-action animation',link:'Open the item\u2019s link (if it has one)',google:'Open Google search'};
+const CARD_LABELS={cover:'Cover image',subtype:'Subtype',franchise:'Franchise',series:'Series',link:'Link',started:'Started',latest:'Latest',finished:'Finished',repeat:'Repeat count',progress:'Progress (dated subitems / subitems)',active:'Active / inactive'};
 const safeUrl=u=>{try{const x=new URL(/^[a-z][a-z0-9+.-]*:/i.test(u)?u:'https://'+u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
 async function runPress(it,s,c,reload,kind){const a=appState.sections[s]?.press||[],id=it.item_id,go=a.includes('link')&&!kind&&it.link?safeUrl(it.link.trim()):null;if(go)window.open(go,'_blank','noopener,noreferrer');
  const gu=!go&&!kind&&a.includes('google')?'https://www.google.com/search?q='+encodeURIComponent(`Is ${it.name} out yet?`):null;if(gu)window.open(gu,'_blank','noopener,noreferrer');
- try{if(a.includes('touch'))await api(`items/${id}/press`,'POST');if(a.includes('event'))await api(`items/${id}/event?kind=press`,'POST');if(a.includes('want'))await api(`items/${id}/event?kind=want`,'POST');
+ try{let pressed=null;if(a.includes('touch'))pressed=await api(`items/${id}/press`,'POST');if(a.includes('event'))await api(`items/${id}/event?kind=press`,'POST');if(a.includes('want'))await api(`items/${id}/event?kind=want`,'POST');
   if(a.includes('confetti'))celebrate();
-  if(a.some(x=>['touch','event','want'].includes(x))){toast('Logged');reload()}
+  if(a.some(x=>['touch','event','want'].includes(x))){toast('Logged');reload();if(pressed?.subitem_id)subitemEdit(pressed.subitem_id,pressed,s,reload)}
   else if(a.includes('noaction')){c.classList.remove('noact');void c.offsetWidth;c.classList.add('noact');setTimeout(()=>c.classList.remove('noact'),1000)}
   if(a.includes('link')&&!kind&&it.link&&!go)toast('That link is not a valid web address');
   if(kind&&a.includes('google'))location.assign('https://www.google.com/search?q='+encodeURIComponent(`When is the next installment of ${it.name}?`))}catch(x){toast(x.message)}}

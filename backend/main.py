@@ -73,6 +73,38 @@ def one(iid: str):
         it["nav"] = seriesorder.nav(c, iid)
         return it
 
+@app.get("/api/items/{iid}/subitems")
+def subitems(iid: str):
+    with tx() as c:
+        if not c.execute("SELECT 1 FROM item WHERE item_id=?", (iid,)).fetchone():
+            raise HTTPException(404)
+        return svc.list_subitems(c, iid)
+
+@app.post("/api/items/{iid}/subitems")
+def subitem_create(iid: str, b: Body):
+    with tx() as c: return svc.create_subitem(c, iid, b.model_dump())
+
+@app.get("/api/subitems/{sid}")
+def subitem_get(sid: int):
+    with tx() as c:
+        subitem = svc.get_subitem(c, sid)
+        if not subitem: raise HTTPException(404)
+        return subitem
+
+@app.patch("/api/subitems/{sid}")
+def subitem_patch(sid: int, b: Body):
+    with tx() as c: return svc.update_subitem(c, sid, b.model_dump())
+
+@app.delete("/api/subitems/{sid}")
+def subitem_delete(sid: int):
+    with tx() as c: svc.delete_subitem(c, sid); return {"ok": True}
+
+@app.post("/api/subitems/{sid}/date")
+def subitem_date(sid: int):
+    with tx() as c:
+        if not svc.get_subitem(c, sid): raise HTTPException(404)
+        return svc.update_subitem(c, sid, {"latest": db.now()})
+
 @app.patch("/api/items/{iid}")
 def patch(iid: str, b: Body):
     with tx() as c: return svc.update_item(c, iid, b.model_dump())
@@ -156,7 +188,26 @@ def new_subtype(b: Body):
 def edit_subtype(sid: str, b: Body):
     d = {k: v for k, v in b.model_dump().items() if k in ("name", "unit", "subunit")}
     with tx() as c:
-        for k, v in d.items(): c.execute(f"UPDATE subtype SET {k}=? WHERE subtype_id=?", (v, sid))
+        old = c.execute("SELECT * FROM subtype WHERE subtype_id=?", (sid,)).fetchone()
+        if not old: raise ValueError("Unknown subtype")
+        if "name" in d:
+            name = d["name"]
+            if not isinstance(name, str) or not name.strip(): raise ValueError("Subtype name is required")
+            name = name.strip()
+            if len(name) > 100: raise ValueError("Subtype names must be 100 characters or fewer")
+            duplicate = c.execute("""SELECT 1 FROM subtype WHERE type_id IS ? AND name=? COLLATE NOCASE
+                AND subtype_id<>?""", (old["type_id"], name, sid)).fetchone()
+            if duplicate: raise ValueError(f"Subtype '{name}' already exists for this type")
+            d["name"] = name
+        for key in ("unit", "subunit"):
+            if key not in d: continue
+            value = d[key]
+            if value is not None and not isinstance(value, str): raise ValueError(f"{key.title()} must be text")
+            value = value.strip() if value is not None else None
+            if value is not None and len(value) > 100: raise ValueError(f"{key.title()} must be 100 characters or fewer")
+            d[key] = value or None
+        for key, value in d.items():
+            if old[key] != value: c.execute(f"UPDATE subtype SET {key}=? WHERE subtype_id=?", (value, sid))
         return {"ok": True}
 
 @app.delete("/api/subtypes/{sid}")

@@ -44,7 +44,7 @@ FIELDS = {  # key: (sql expression, kind)
  "artist": ("(SELECT MIN(a.name) FROM effective_item_artist eia JOIN artist a ON a.artist_id=eia.artist_id WHERE eia.item_id=i.item_id)", "artist"),
  "genre": ("i.item_id", "genre"),
  "active": ("i.active", "bool"), "potential": ("i.potential", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
- "repeat": ("i.repeat", "int"), "increment": ("i.increment", "int"), "cumulative": ("i.cumulative", "int"), "total": ("i.total", "int")}
+ "repeat": ("i.repeat", "int")}
 SERIES_FIELDS = {
     "name": ("series.name", "text"), "franchise": ("fr.name", "select"),
     "genre": ("series.series_id", "genre"),
@@ -250,7 +250,10 @@ def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None,
     base = ("FROM item i LEFT JOIN type t ON t.type_id=i.type_id LEFT JOIN subtype s ON s.subtype_id=i.subtype_id "
             "LEFT JOIN franchise fr ON fr.franchise_id=i.franchise_id LEFT JOIN series se ON se.series_id=i.series_id WHERE " + " AND ".join(where))
     total = c.execute("SELECT COUNT(*) " + base, p).fetchone()[0]
-    rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
+    rows = [dict(r) for r in c.execute("SELECT i.*, s.name AS subtype_name, s.subunit, fr.name AS franchise_name, se.name AS series_name, "
+                                       "(SELECT COUNT(*) FROM subitem si WHERE si.item_id=i.item_id) AS list_count, "
+                                       "(SELECT COUNT(*) FROM subitem si WHERE si.item_id=i.item_id AND si.latest IS NOT NULL) AS progress_count "
+                                       + base + " ORDER BY " + build_sort(spec["sorts"]) + " LIMIT ? OFFSET ?",
                                        p + [per_page, (page - 1) * per_page])]
     settings = svc.strip_settings(c, section or "all")
     from . import artists
@@ -279,7 +282,9 @@ def list_wheel_items(c, section, page=1, per_page=90, artists_filter=None, artis
             args.extend(artist_ids)
     total = c.execute("SELECT COUNT(*) " + base, args).fetchone()[0]
     rows = [dict(r) for r in c.execute(
-        "SELECT i.*, s.name AS subtype_name, fr.name AS franchise_name, se.name AS series_name " + base
+        "SELECT i.*, s.name AS subtype_name, s.subunit, fr.name AS franchise_name, se.name AS series_name, "
+        "(SELECT COUNT(*) FROM subitem si WHERE si.item_id=i.item_id) AS list_count, "
+        "(SELECT COUNT(*) FROM subitem si WHERE si.item_id=i.item_id AND si.latest IS NOT NULL) AS progress_count " + base
         + " ORDER BY i.name COLLATE NATSORT, i.item_id LIMIT ? OFFSET ?",
         (*args, per_page, (page - 1) * per_page))]
     settings = svc.strip_settings(c, section)
