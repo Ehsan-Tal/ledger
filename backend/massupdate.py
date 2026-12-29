@@ -5,7 +5,7 @@ from . import artists, db, groups, images, services as svc, transfer
 
 PROPS = {"item": ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
                   "active", "potential", "consumable", "measurable", "increment", "cumulative", "total", "year", "artists"],
-         "franchise": ["name", "finalized"], "series": ["name", "franchise"]}
+         "franchise": ["name"], "series": ["name", "franchise"]}
 ID = {"item": "item_id", "franchise": "franchise_id", "series": "series_id"}
 KIND = {v: k for k, v in ID.items()}
 QUERY = {"item": """SELECT i.*, t.name AS type, s.name AS subtype, f.name AS franchise, se.name AS series FROM item i
@@ -51,10 +51,6 @@ def _v(row, k): return (row.get(k) or "").strip() or None
 def _group_props(c, kind, row):
     d = {}
     if row.get("name") is not None: d["name"] = row["name"].strip()
-    if kind == "franchise" and row.get("finalized") is not None:
-        v = row["finalized"].strip().lower()
-        if v and v not in transfer.B: raise ValueError(f"Bad boolean '{v}' in finalized")
-        d["finalized"] = transfer.B.get(v, 0)
     if kind == "series" and row.get("franchise") is not None:
         v = row["franchise"].strip()
         if v:

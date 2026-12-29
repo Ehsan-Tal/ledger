@@ -1,10 +1,10 @@
 """View engine: whitelisted fields -> parameterised SQL for nested filters and multi-level sorts."""
 import datetime as dt, json
 from .db import FMT
-from . import images, services as svc
+from . import genres, images, services as svc
 
-SECTIONS = {"reading", "daily", "doing", "watching", "listening", "tools", "all", "franchises", "series"}
-ITEM_SECTIONS = SECTIONS - {"franchises", "series"}
+SECTIONS = {"reading", "daily", "doing", "watching", "listening", "tools", "all", "franchises", "series", "artists"}
+ITEM_SECTIONS = SECTIONS - {"franchises", "series", "artists"}
 ATOMS = {"touch", "event", "want", "confetti", "noaction", "google", "link"}
 ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress", "active"}  # card properties (the name is always shown)
 COLL_PROPS = {"cover", "started", "latest"}
@@ -24,6 +24,17 @@ UP_NEXT = """(CASE WHEN EXISTS (
   ) THEN 1 ELSE 0 END)"""
 FIVE_VIEWS = {"reading", "doing", "watching"}  # the library sections that have a View 5
 TWO_VIEWS = {"tools"}  # ...and the one that only has two by default
+GROUPABLE_SECTIONS = {"reading", "daily", "doing", "watching", "listening"}
+GROUPING_LEVELS = {
+    **{section: {"finished", "subtype", "genre"} for section in GROUPABLE_SECTIONS},
+    "tools": {"genre"},
+    "franchises": {"genre"}, "series": {"genre"}, "artists": {"genre"},
+}
+DEFAULT_GROUPING_LEVELS = {
+    **{section: ["finished", "subtype"] for section in GROUPABLE_SECTIONS},
+    "tools": ["genre"],
+    "franchises": ["genre"], "series": ["genre"], "artists": ["genre"],
+}
 
 FIELDS = {  # key: (sql expression, kind)
  "name": ("i.name", "text"), "link": ("i.link", "text"),
@@ -31,13 +42,36 @@ FIELDS = {  # key: (sql expression, kind)
  "latest": ("i.latest", "date"), "started": ("i.started", "date"), "finished": ("i.finished", "date"), "reminder": ("i.reminder", "date"), "created_at": ("i.created_at", "date"),
  "year": ("i.year", "year"),
  "artist": ("(SELECT MIN(a.name) FROM effective_item_artist eia JOIN artist a ON a.artist_id=eia.artist_id WHERE eia.item_id=i.item_id)", "artist"),
+ "genre": ("i.item_id", "genre"),
  "active": ("i.active", "bool"), "potential": ("i.potential", "bool"), "up_next": (UP_NEXT, "bool"), "consumable": ("i.consumable", "bool"), "measurable": ("i.measurable", "bool"),
  "repeat": ("i.repeat", "int"), "increment": ("i.increment", "int"), "cumulative": ("i.cumulative", "int"), "total": ("i.total", "int")}
-SERIES_FIELDS = {"name": ("series.name", "text"), "franchise": ("fr.name", "select")}
+SERIES_FIELDS = {
+    "name": ("series.name", "text"), "franchise": ("fr.name", "select"),
+    "genre": ("series.series_id", "genre"),
+}
+FRANCHISE_FIELDS = {
+    "name": ("franchise.name", "text"), "genre": ("franchise.franchise_id", "genre"),
+}
+ARTIST_FIELDS = {
+    "name": ("artist.name", "text"), "genre": ("artist.artist_id", "genre"),
+}
+GENRE_LINKS = {
+    "i.item_id": ("effective_item_genre", "item_id"),
+    "series.series_id": ("series_genre", "series_id"),
+    "franchise.franchise_id": ("franchise_genre", "franchise_id"),
+    "artist.artist_id": ("artist_genre", "artist_id"),
+}
+GENRE_SORT_EXPRESSIONS = {
+    "i.item_id": "(SELECT MIN(g.name COLLATE NATSORT) FROM effective_item_genre eig JOIN genre g ON g.genre_id=eig.genre_id WHERE eig.item_id=i.item_id)",
+    "series.series_id": "(SELECT MIN(g.name COLLATE NATSORT) FROM series_genre sg JOIN genre g ON g.genre_id=sg.genre_id WHERE sg.series_id=series.series_id)",
+    "franchise.franchise_id": "(SELECT MIN(g.name COLLATE NATSORT) FROM franchise_genre fg JOIN genre g ON g.genre_id=fg.genre_id WHERE fg.franchise_id=franchise.franchise_id)",
+    "artist.artist_id": "(SELECT MIN(g.name COLLATE NATSORT) FROM artist_genre ag JOIN genre g ON g.genre_id=ag.genre_id WHERE ag.artist_id=artist.artist_id)",
+}
 KIND_OPS = {"text": ["empty", "not_empty"], "int": ["empty", "not_empty"], "select": ["show", "hide", "empty", "not_empty"],
             "date": ["within", "older", "empty", "not_empty"], "bool": ["is_true", "is_false", "empty", "not_empty"],
             "year": ["is", "range", "outside", "empty", "not_empty"],
-            "artist": ["show", "hide", "empty", "not_empty"]}
+            "artist": ["show", "hide", "empty", "not_empty"],
+            "genre": ["show", "hide", "empty", "not_empty"]}
 
 def _cutoff(v):
     n, unit, now = int(v.get("n", 0)), v.get("unit", "days"), dt.datetime.now(dt.timezone.utc)
@@ -57,6 +91,18 @@ def build_filter(node, p, depth=0, fields=None):
     if node.get("field") not in fields: raise ValueError(f"Unknown field '{node.get('field')}'")
     expr, kind = fields[node["field"]]; op, v = node.get("op"), node.get("value")
     if op not in KIND_OPS[kind]: raise ValueError(f"'{op}' is not valid for {node['field']}")
+    if kind == "genre":
+        if expr not in GENRE_LINKS: raise ValueError("Genre filtering is not supported for this field")
+        table, key = GENRE_LINKS[expr]
+        if op == "empty": return f"NOT EXISTS(SELECT 1 FROM {table} eg WHERE eg.{key}={expr})"
+        if op == "not_empty": return f"EXISTS(SELECT 1 FROM {table} eg WHERE eg.{key}={expr})"
+        if v is not None and (not isinstance(v, list) or any(not isinstance(value, str) for value in v)):
+            raise ValueError("Genre filters must be lists of names")
+        vals = list(dict.fromkeys(v or []))
+        if not vals: return ""
+        p.extend(vals)
+        match = f"EXISTS(SELECT 1 FROM {table} eg JOIN genre g ON g.genre_id=eg.genre_id WHERE eg.{key}={expr} AND g.name IN ({','.join('?' * len(vals))}))"
+        return f"NOT ({match})" if op == "hide" else match
     if kind == "artist":
         if op == "empty": return "NOT EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)"
         if op == "not_empty": return "EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)"
@@ -96,8 +142,9 @@ def build_sort(sorts, fields=None, tie_breaker="i.item_id"):
     for s in (sorts or [])[:10]:
         if s.get("field") not in fields: raise ValueError(f"Unknown sort field '{s.get('field')}'")
         expr, kind = fields[s["field"]]
+        if kind == "genre": expr = GENRE_SORT_EXPRESSIONS[expr]
         if kind != "bool": out.append(f"({expr} IS NULL) {'DESC' if s.get('nulls') == 'first' else 'ASC'}")
-        out.append(f"{expr}{' COLLATE NATSORT' if kind in ('text', 'select', 'artist') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
+        out.append(f"{expr}{' COLLATE NATSORT' if kind in ('text', 'select', 'artist', 'genre') else ''} {'DESC' if s.get('dir') == 'desc' else 'ASC'}")
     return ", ".join(out + [tie_breaker])
 
 S = lambda f, d, n: {"field": f, "dir": d, "nulls": n}
@@ -108,8 +155,14 @@ LIB_SORT = [S("finished", "desc", "first"), S("latest", "desc", "last"), S("fran
 
 def default_view(section, n):
     press = PRESS.get(section, {}).get(n, [])
-    if section in ("franchises", "series"): return {"sorts": [], "filter": G("and"), "per_page": 15, "press": press,
-                                                    "card": {"strip": True, "props": ["cover", "started", "latest"]}}
+    if section in ("franchises", "series"):
+        return {"sorts": [S("name", "asc", "last")], "filter": G("and"), "per_page": 15, "press": press,
+                "card": {"strip": True, "props": ["cover", "started", "latest"]},
+                "grouping": {"enabled": False, "levels": DEFAULT_GROUPING_LEVELS[section]}}
+    if section == "artists":
+        return {"sorts": [S("name", "asc", "last")], "filter": G("and"), "per_page": 15, "press": [],
+                "card": {"strip": False, "props": []},
+                "grouping": {"enabled": False, "levels": DEFAULT_GROUPING_LEVELS[section]}}
     if n == 6: f = C("potential", "is_true")
     elif section == "daily": f = {1: C("subtype", "show", ["Daily Game"]), 2: C("subtype", "show", ["Substack"]), 3: C("subtype", "show", ["Newspaper"])}.get(n)
     elif section == "all": f = None
@@ -118,9 +171,12 @@ def default_view(section, n):
                4: G("and", C("active", "is_false"), G("or", C("latest", "not_empty"), C("started", "not_empty")), C("finished", "empty"), C("reminder", "empty")),  # lapsed
                5: G("or", C("up_next", "is_true"), C("reminder", "not_empty"),  # next in store
                   G("and", C("active", "is_false"), C("started", "empty"), C("latest", "empty"), C("finished", "empty"), C("reminder", "empty")))}.get(n)
-    return {"sorts": [S("name", "asc", "last")] if section in ("all", "tools") else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
-            "card": ({"strip": False, "props": ["cover", "subtype", "link", "latest", "active"]} if section == "tools"
-                     else {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])})}
+    d = {"sorts": [S("name", "asc", "last")] if section in ("all", "tools") else LIB_SORT, "filter": f or G("and"), "per_page": 15, "press": press,
+         "card": ({"strip": False, "props": ["cover", "subtype", "link", "latest", "active"]} if section == "tools"
+                  else {"strip": True, "props": ["cover", "link", "latest", "finished"] + (["subtype"] if section == "all" else [])})}
+    if section in GROUPING_LEVELS:
+        d["grouping"] = {"enabled": False, "levels": DEFAULT_GROUPING_LEVELS[section]}
+    return d
 
 def get_view(c, section, n):
     d = default_view(section, n)
@@ -139,13 +195,24 @@ def put_view(c, section, n, body):
         else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"card_size:{section}", json.dumps(v)))
     spec = get_view(c, section, n); spec.pop("modified"); spec.pop("card_size", None)
     spec.update({k: body[k] for k in ("sorts", "filter", "per_page", "press", "card") if k in body})
+    if "grouping" in body:
+        grouping = body["grouping"]
+        if section not in GROUPING_LEVELS or not isinstance(grouping, dict) \
+                or set(grouping) != {"enabled", "levels"}:
+            raise ValueError("Invalid grouping settings")
+        levels = grouping["levels"]
+        if not isinstance(grouping["enabled"], bool) or not isinstance(levels, list) \
+                or not levels or any(not isinstance(level, str) or level not in GROUPING_LEVELS[section] for level in levels) \
+                or len(set(levels)) != len(levels):
+            raise ValueError("Grouping needs an enabled flag and one or more unique valid levels")
+        spec["grouping"] = {"enabled": grouping["enabled"], "levels": levels}
     if len(spec["sorts"]) > 10: raise ValueError("At most 10 sort levels")
     if spec["per_page"] not in (6, 15, 30, 60, 90): raise ValueError("Bad page size")
     if not set(spec["press"]) <= ATOMS: raise ValueError("Unknown press action")
     card = spec["card"]
     if not isinstance(card, dict) or not isinstance(card.get("strip"), bool) or not isinstance(card.get("props"), list) \
             or not set(card["props"]) <= (COLL_PROPS if section in ("franchises", "series") else ITEM_PROPS): raise ValueError("Bad card options")
-    fields = SERIES_FIELDS if section == "series" else FIELDS
+    fields = {"series": SERIES_FIELDS, "franchises": FRANCHISE_FIELDS, "artists": ARTIST_FIELDS}.get(section, FIELDS)
     build_filter(spec["filter"], [], fields=fields); build_sort(spec["sorts"], fields=fields)
     c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (f"view:{section}:{n}", json.dumps(spec)))
     return get_view(c, section, n)
@@ -157,7 +224,8 @@ def meta(c):
     names = lambda sql: [r[0] for r in c.execute(sql)]
     return {"fields": {k: v[1] for k, v in FIELDS.items()}, "ops": KIND_OPS, "options": {
         "type": names("SELECT name FROM type ORDER BY name COLLATE NATSORT"), "subtype": names("SELECT DISTINCT name FROM subtype ORDER BY name COLLATE NATSORT"),
-        "franchise": names("SELECT name FROM franchise ORDER BY name COLLATE NATSORT"), "series": names("SELECT name FROM series ORDER BY name COLLATE NATSORT")}}
+        "franchise": names("SELECT name FROM franchise ORDER BY name COLLATE NATSORT"), "series": names("SELECT name FROM series ORDER BY name COLLATE NATSORT"),
+        "genre": names("SELECT name FROM genre ORDER BY name COLLATE NATSORT")}}
 
 def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None, artists=None, artist_unassigned=False):
     spec, p, where = get_view(c, section or "all", view), [], ["1=1"]
@@ -189,6 +257,7 @@ def list_items(c, section=None, view=1, q="", page=1, per_page=15, subtype=None,
     for r in rows:
         r["strip"] = svc.strip_status(r, settings); ci = images.cover_info(c, "item", r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
         r.update(artists.item_artist_data(c, r["item_id"]))
+        r.update(genres.item_genre_data(c, r["item_id"]))
     return {"items": rows, "total": total, "page": page, "per_page": per_page}
 
 def list_wheel_items(c, section, page=1, per_page=90, artists_filter=None, artist_unassigned=False):

@@ -95,6 +95,8 @@ _ARCHIVE_TABLES = {
     "series_artists": "series_artist", "artist_roles": "artist_role", "images": "image",
     "item_events": "item_events", "item_history": "item_history", "types": "type",
     "subtypes": "subtype", "series_items": "series_item", "configuration": "configuration",
+    "genres": "genre", "item_genres": "item_genre", "franchise_genres": "franchise_genre",
+    "series_genres": "series_genre", "artist_genres": "artist_genre",
 }
 
 def _archive_counts(c):

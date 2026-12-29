@@ -5,7 +5,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pathlib import Path
 from pydantic import BaseModel, Field
-from . import artists, bulk, db, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
+from . import artists, bulk, db, genres, groups, images, jobs, massupdate, query, seriesorder, services as svc, transfer
 
 @contextmanager
 def tx():
@@ -39,17 +39,31 @@ class ImageMaintenanceSelection(BaseModel):
 router = APIRouter(prefix="/api")
 
 @router.get("/artists")
-def artist_list(q: str = "", page: int = 1, per_page: int = 15):
+def artist_list(q: str = "", page: int = 1, per_page: int = 15, view: int | None = None):
     if page < 1 or per_page not in (6, 15, 30, 60, 90):
         raise HTTPException(400, "Invalid page or page size")
+    if view is not None and view not in (1, 2, 3, 4):
+        raise HTTPException(400, "Invalid Artist view")
     with tx() as c:
-        return artists.list_artists(c, q, page, per_page)
+        return artists.list_artists(c, q, page, per_page, view)
+
+@router.get("/artist-roles")
+def artist_role_list():
+    with tx() as c:
+        return artists.role_options(c)
+
+@router.post("/artist-roles")
+def artist_role_create(b: Body):
+    with tx() as c:
+        return {"role": artists.add_role(c, b.model_dump().get("name"))}
 
 @router.post("/artists")
 def artist_create(b: Body):
     d = b.model_dump()
+    if "genre_ids" in d and not isinstance(d["genre_ids"], list):
+        raise HTTPException(400, "Genres must be a list of IDs")
     with tx() as c:
-        artist = artists.create_artist(c, d.get("name"), d.get("item_id"), d.get("roles"), d.get("color"))
+        artist = artists.create_artist(c, d.get("name"), d.get("item_id"), d.get("roles"), d.get("color"), d.get("genre_ids"))
         if d.get("item_data") is not None:
             item = svc.create_item(c, d["item_data"])
             c.execute("INSERT OR IGNORE INTO item_artist(item_id,artist_id) VALUES(?,?)",
@@ -90,6 +104,24 @@ def artist_delete(artist_id: str):
     with tx() as c:
         artists.delete_artist(c, artist_id)
         return {"ok": True}
+
+@router.get("/genres")
+def genre_list():
+    with tx() as c:
+        return genres.list_genres(c)
+
+@router.post("/genres")
+def genre_create(b: Body):
+    with tx() as c:
+        return genres.create_genre(c, b.model_dump().get("name"))
+
+@router.post("/genres/collect")
+def genre_collect(b: Body):
+    with tx() as c:
+        data = b.model_dump()
+        return genres.collect_item_parent_genres(
+            c, data.get("series_id"), data.get("franchise_id"), data.get("artist_ids"),
+        )
 
 def _g(k):
     if k not in groups.ID: raise HTTPException(404)

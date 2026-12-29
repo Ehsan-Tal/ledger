@@ -1,7 +1,7 @@
 """Application logic: events, card actions, finish/repeat/reopen, queries."""
 import calendar, datetime as dt, json, re
 from .db import FMT, now, uid, to_iso
-from . import images, ordering, seriesorder
+from . import genres, images, ordering, seriesorder
 
 def _fr(c, d):
     if d.get('series_id'):
@@ -42,6 +42,7 @@ def get_item(c, item_id):
     if item:
         from . import artists
         item.update(artists.item_artist_data(c, item_id))
+        item.update(genres.item_genre_data(c, item_id))
     return item
 
 def press(c, item_id):
@@ -84,6 +85,8 @@ def create_item(c, d):
         artist_ids = list(d.get("artist_ids") or [])
         artist_ids.extend(artists.create_names(c, d.get("artist_names_to_create", [])))
         artists.set_item_artists(c, iid, artist_ids)
+    if "genre_ids" in d:
+        genres.set_entity_genres(c, "item", iid, d["genre_ids"])
     if d.get("series_id"): seriesorder.place(c, iid, d["series_id"])
     return get_item(c, iid)
 
@@ -111,6 +114,9 @@ def update_item(c, item_id, d):
         artist_ids = list(d.get("artist_ids") or [])
         artist_ids.extend(artists.create_names(c, d.get("artist_names_to_create", [])))
         artists.set_item_artists(c, item_id, artist_ids)
+        new = get_item(c, item_id)
+    if "genre_ids" in d:
+        genres.set_entity_genres(c, "item", item_id, d["genre_ids"])
         new = get_item(c, item_id)
     return new
 

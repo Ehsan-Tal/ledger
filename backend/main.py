@@ -129,8 +129,27 @@ def del_note(eid: str):
 def new_subtype(b: Body):
     d = b.model_dump()
     with tx() as c:
+        type_id, name = d.get("type_id"), d.get("name")
+        if not isinstance(type_id, str) or not c.execute("SELECT 1 FROM type WHERE type_id=?", (type_id,)).fetchone():
+            raise ValueError("Choose a valid Type for the subtype")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Subtype name is required")
+        name = name.strip()
+        if len(name) > 100:
+            raise ValueError("Subtype names must be 100 characters or fewer")
+        if c.execute("SELECT 1 FROM subtype WHERE type_id=? AND name=? COLLATE NOCASE", (type_id, name)).fetchone():
+            raise ValueError(f"Subtype '{name}' already exists for this Type")
+        values = {}
+        for key in ("unit", "subunit"):
+            value = d.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"{key.title()} must be text")
+            value = value.strip() if value is not None else None
+            if value is not None and len(value) > 100:
+                raise ValueError(f"{key.title()} must be 100 characters or fewer")
+            values[key] = value or None
         sid = db.uid()
-        c.execute("INSERT INTO subtype VALUES(?,?,?,?,?)", (sid, d["type_id"], d["name"], d.get("unit"), d.get("subunit")))
+        c.execute("INSERT INTO subtype VALUES(?,?,?,?,?)", (sid, type_id, name, values["unit"], values["subunit"]))
         return {"subtype_id": sid}
 
 @app.patch("/api/subtypes/{sid}")
@@ -146,7 +165,7 @@ def del_subtype(sid: str):
 
 @app.get("/api/franchises")
 def franchises():
-    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM franchise WHERE finalized=0 ORDER BY name COLLATE NATSORT")]
+    with tx() as c: return [dict(r) for r in c.execute("SELECT * FROM franchise ORDER BY name COLLATE NATSORT")]
 
 @app.get("/api/series")
 def series(franchise_id: str):

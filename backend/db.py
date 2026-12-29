@@ -233,6 +233,74 @@ def _artist_colors(c):
 
 MIGRATIONS.append(_artist_colors)
 
+def _unrestrict_artist_roles(c):
+    c.execute("""CREATE TABLE artist_role_new(
+        artist_id TEXT NOT NULL REFERENCES artist(artist_id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        PRIMARY KEY(artist_id, role))""")
+    c.execute("INSERT INTO artist_role_new SELECT artist_id, role FROM artist_role")
+    c.execute("DROP TABLE artist_role")
+    c.execute("ALTER TABLE artist_role_new RENAME TO artist_role")
+
+MIGRATIONS.append(_unrestrict_artist_roles)
+
+def _remove_franchise_finalized(c):
+    c.commit(); c.execute("PRAGMA foreign_keys=OFF")
+    c.execute("""CREATE TABLE franchise_new(
+        franchise_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        cover_image_id TEXT REFERENCES image(image_id) ON DELETE SET NULL)""")
+    c.execute("""INSERT INTO franchise_new(franchise_id, name, cover_image_id)
+        SELECT franchise_id, name, cover_image_id FROM franchise""")
+    c.execute("DROP TABLE franchise")
+    c.execute("ALTER TABLE franchise_new RENAME TO franchise")
+    c.execute("CREATE UNIQUE INDEX ux_franchise_name ON franchise(name COLLATE NOCASE)")
+    c.commit(); c.execute("PRAGMA foreign_keys=ON")
+
+MIGRATIONS.append(_remove_franchise_finalized)
+
+def _genres(c):
+    c.execute("CREATE TABLE genre(genre_id TEXT PRIMARY KEY, name TEXT NOT NULL)")
+    for entity, key in (("item", "item_id"), ("franchise", "franchise_id"),
+                        ("series", "series_id"), ("artist", "artist_id")):
+        table = f"{entity}_genre"
+        c.execute(f"""CREATE TABLE {table}(
+            {key} TEXT NOT NULL REFERENCES {entity}({key}) ON DELETE CASCADE,
+            genre_id TEXT NOT NULL REFERENCES genre(genre_id) ON DELETE CASCADE,
+            PRIMARY KEY({key}, genre_id))""")
+        c.execute(f"CREATE INDEX ix_{table}_genre ON {table}(genre_id, {key})")
+    c.executemany(
+        "INSERT INTO genre(genre_id,name) VALUES(?,?)",
+        [(uid(), name) for name in (
+            "Action", "Horror", "Sci-fi", "Comedy", "Fantasy", "Mystery", "Management", "Sandbox",
+        )],
+    )
+    c.execute("""CREATE VIEW effective_item_genre AS
+        SELECT ig.item_id, ig.genre_id, 'item' AS source
+        FROM item_genre ig
+        UNION ALL
+        SELECT i.item_id, sg.genre_id, 'series' AS source
+        FROM item i JOIN series se ON se.series_id=i.series_id
+        JOIN series_genre sg ON sg.series_id=se.series_id
+        WHERE NOT EXISTS(SELECT 1 FROM item_genre ig WHERE ig.item_id=i.item_id)
+        UNION ALL
+        SELECT i.item_id, fg.genre_id, 'franchise' AS source
+        FROM item i LEFT JOIN series se ON se.series_id=i.series_id
+        JOIN franchise_genre fg ON fg.franchise_id=COALESCE(se.franchise_id,i.franchise_id)
+        WHERE NOT EXISTS(SELECT 1 FROM item_genre ig WHERE ig.item_id=i.item_id)
+          AND NOT EXISTS(SELECT 1 FROM series_genre sg WHERE sg.series_id=i.series_id)
+        UNION ALL
+        SELECT DISTINCT i.item_id, ag.genre_id, 'artist' AS source
+        FROM item i
+        JOIN effective_item_artist eia ON eia.item_id=i.item_id
+        JOIN artist_genre ag ON ag.artist_id=eia.artist_id
+        WHERE NOT EXISTS(SELECT 1 FROM item_genre ig WHERE ig.item_id=i.item_id)
+          AND NOT EXISTS(SELECT 1 FROM series_genre sg WHERE sg.series_id=i.series_id)
+          AND NOT EXISTS(SELECT 1 FROM franchise_genre fg
+              WHERE fg.franchise_id=COALESCE((SELECT se.franchise_id FROM series se WHERE se.series_id=i.series_id),i.franchise_id))""")
+
+MIGRATIONS.append(_genres)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s

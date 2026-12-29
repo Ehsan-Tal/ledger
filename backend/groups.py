@@ -1,5 +1,5 @@
 """Franchises and Series (collections). They are not items and have no events."""
-from . import query, services as svc
+from . import genres, query, services as svc
 from .db import uid
 ID = {"franchise": "franchise_id", "series": "series_id"}
 from . import images
@@ -13,6 +13,7 @@ def _decorate(c, kind, r):
     r["started"], r["latest"] = (min(s) if s else None), (max(l) if l else None)
     ci = images.cover_info(c, kind, r); r["cover"], r["cover_full"] = ci["cover"], ci["original"]
     r.update(_artist_data(c, kind, r[ID[kind]]))
+    r.update(genres.entity_genre_data(c, kind, r[ID[kind]]))
     return r
 
 
@@ -66,19 +67,20 @@ def _set_group_artists(c, kind, gid, artist_ids):
 
 def list_groups(c, kind, view=1, q="", page=1, per=15):
     w, a = [f"{kind}.name LIKE ?"], [f"%{q}%"]
-    if view == 1:  # in progress: has at least one unfinished item
-        w.append(f"EXISTS(SELECT 1 FROM item WHERE {ID[kind]}={kind}.{ID[kind]} AND finished IS NULL)")
-    elif kind == "franchise" and view == 2: w.append("finalized=1")
-    elif kind == "franchise" and view == 3: w.append("EXISTS(SELECT 1 FROM item WHERE franchise_id=franchise.franchise_id AND active=0 AND finished IS NULL)")
+    if kind == "series" and view == 1:
+        w.append("EXISTS(SELECT 1 FROM item WHERE series_id=series.series_id AND finished IS NULL)")
+    elif kind == "franchise" and view == 3:
+        w.append("EXISTS(SELECT 1 FROM item WHERE franchise_id=franchise.franchise_id AND active=0 AND finished IS NULL)")
+    section = "franchises" if kind == "franchise" else "series"
+    fields = query.FRANCHISE_FIELDS if kind == "franchise" else query.SERIES_FIELDS
+    spec = query.get_view(c, section, view)
+    filter_sql = query.build_filter(spec["filter"], a, fields=fields)
+    if filter_sql: w.append(filter_sql)
+    sorts = spec["sorts"] or [query.S("name", "asc", "last")]
+    order = query.build_sort(sorts, fields=fields, tie_breaker=f"{kind}.{ID[kind]}")
     if kind == "series":
-        spec = query.get_view(c, kind, view)
-        filter_sql = query.build_filter(spec["filter"], a, fields=query.SERIES_FIELDS)
-        if filter_sql: w.append(filter_sql)
-        sorts = spec["sorts"] or [query.S("name", "asc", "last")]
-        order = query.build_sort(sorts, fields=query.SERIES_FIELDS, tie_breaker="series.series_id")
         source = "series LEFT JOIN franchise fr ON fr.franchise_id=series.franchise_id"
     else:
-        order = "name COLLATE NATSORT, " + ID[kind]
         source = kind
     where = " AND ".join(w)
     total = c.execute(f"SELECT COUNT(*) FROM {source} WHERE {where}", a).fetchone()[0]
@@ -90,6 +92,7 @@ def get_group(c, kind, gid):
     if not r: raise ValueError("Not found")
     r = dict(r)
     r.update(_artist_data(c, kind, gid))
+    r.update(genres.entity_genre_data(c, kind, gid))
     r["backlinks"] = [dict(x) for x in (c.execute("""SELECT se.series_id, se.name, se.cover_image_id IS NOT NULL AS has_cover, COALESCE(im.thumb_key, im.storage_key) AS cover FROM series se
                    LEFT JOIN image im ON im.image_id=se.cover_image_id WHERE se.franchise_id=? ORDER BY se.name COLLATE NATSORT""", (gid,))
                       if kind == "franchise" else c.execute("""SELECT i.item_id, i.name, i.cover_image_id IS NOT NULL AS has_cover, COALESCE(im.thumb_key, im.storage_key) AS cover FROM series_item si
@@ -110,15 +113,19 @@ def create_group(c, kind, d):
         c.execute("INSERT INTO series(series_id, name, franchise_id) VALUES(?,?,?)", (gid, d["name"], d["franchise_id"]))
     if "artist_ids" in d:
         _set_group_artists(c, kind, gid, d["artist_ids"])
+    if "genre_ids" in d:
+        genres.set_entity_genres(c, kind, gid, d["genre_ids"])
     return {ID[kind]: gid}
 
 def update_group(c, kind, gid, d):
     if "name" in d and not (d["name"] or "").strip(): raise ValueError("Name is required")
-    allowed = ("name", "finalized") if kind == "franchise" else ("name", "franchise_id")
+    allowed = ("name",) if kind == "franchise" else ("name", "franchise_id")
     for k in allowed:
         if k in d: c.execute(f"UPDATE {kind} SET {k}=? WHERE {ID[kind]}=?", (d[k], gid))
     if "artist_ids" in d:
         _set_group_artists(c, kind, gid, d["artist_ids"])
+    if "genre_ids" in d:
+        genres.set_entity_genres(c, kind, gid, d["genre_ids"])
     return get_group(c, kind, gid)
 
 def delete_group(c, kind, gid):

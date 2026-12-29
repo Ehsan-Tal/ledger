@@ -1,15 +1,45 @@
 """Artist records, assignments, and reviewed duplicate transfers."""
 from difflib import SequenceMatcher
+import json
 import re
 
-from . import db, images
+from . import db, genres, images
 
 ROLES = (
         "Actor", "Animator", "Author", "Comedian", "Comic artist", "Creator",
-        "Developer", "Director", "Editor", "Illustrator", "Mangaka", "Musician",
+        "Developer", "Director", "Editor", "Illustrator", "Mangaka", "Musician", "Novelist",
         "Painter", "Playwright", "Poet", "Showrunner", "Writer",
         "Animation Studio", "Development Studio", "Production Studio", "Publishing Studio"
 )
+
+
+def role_options(c):
+    row = c.execute("SELECT value FROM configuration WHERE key='artist_roles'").fetchone()
+    options = list(json.loads(row[0])) if row else list(ROLES)
+    known = {role.casefold() for role in options}
+    assigned = sorted(
+        (row[0] for row in c.execute("SELECT DISTINCT role FROM artist_role")),
+        key=str.casefold,
+    )
+    options.extend(role for role in assigned if role.casefold() not in known)
+    return options
+
+
+def add_role(c, value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Role name is required")
+    role = value.strip()
+    if len(role) > 100:
+        raise ValueError("Role names must be 100 characters or fewer")
+    options = role_options(c)
+    if any(option.casefold() == role.casefold() for option in options):
+        raise ValueError(f"Role '{role}' already exists")
+    options.append(role)
+    c.execute(
+        "INSERT OR REPLACE INTO configuration(key,value) VALUES('artist_roles',?)",
+        (json.dumps(options),),
+    )
+    return role
 
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -27,19 +57,23 @@ def _color(value):
     return value.lower()
 
 
-def _roles(c, artist_id):
+def _roles(c, artist_id, options=None):
     selected = {row[0] for row in c.execute(
         "SELECT role FROM artist_role WHERE artist_id=?", (artist_id,)
     )}
-    return [role for role in ROLES if role in selected]
+    options = options if options is not None else role_options(c)
+    return ([role for role in options if role in selected]
+            + sorted(selected - set(options), key=str.casefold))
 
 
 def _set_roles(c, artist_id, roles):
-    if not isinstance(roles, list) or any(not isinstance(role, str) for role in roles):
+    if not isinstance(roles, list) or any(
+        not isinstance(role, str) or not role.strip() for role in roles
+    ):
         raise ValueError("Roles must be a list")
-    selected = list(dict.fromkeys(roles))
-    if not set(selected) <= set(ROLES):
-        raise ValueError("One or more selected roles are not allowed")
+    selected = list(dict.fromkeys(role.strip() for role in roles))
+    if not set(selected) <= set(role_options(c)):
+        raise ValueError("One or more selected roles are not in the Settings role list")
     c.execute("DELETE FROM artist_role WHERE artist_id=?", (artist_id,))
     c.executemany(
         "INSERT INTO artist_role(artist_id,role) VALUES(?,?)",
@@ -53,14 +87,31 @@ def _artist(c, artist_id):
         return None
     artist = dict(row)
     artist["roles"] = _roles(c, artist_id)
+    artist.update(genres.entity_genre_data(c, "artist", artist_id))
     return artist
 
 
-def list_artists(c, q="", page=1, per_page=15):
+def list_artists(c, q="", page=1, per_page=15, view=None):
+    if view is None:
+        rows = c.execute("SELECT * FROM artist ORDER BY name COLLATE NOCASE").fetchall()
+    else:
+        from . import query
+        spec = query.get_view(c, "artists", view)
+        params, where = [], []
+        filter_sql = query.build_filter(spec["filter"], params, fields=query.ARTIST_FIELDS)
+        if filter_sql:
+            where.append(filter_sql)
+        order = query.build_sort(
+            spec["sorts"] or [query.S("name", "asc", "last")],
+            fields=query.ARTIST_FIELDS,
+            tie_breaker="artist.artist_id",
+        )
+        sql = "SELECT artist.* FROM artist" + (" WHERE " + " AND ".join(where) if where else "")
+        rows = c.execute(f"{sql} ORDER BY {order}", params).fetchall()
     if q:
         needle = q.casefold().strip()
         ranked = []
-        for row in c.execute("SELECT * FROM artist"):
+        for row in rows:
             name = row["name"].casefold()
             score = 1.0 if needle in name else SequenceMatcher(None, needle, name).ratio()
             if score >= 0.35:
@@ -69,15 +120,14 @@ def list_artists(c, q="", page=1, per_page=15):
         total = len(ranked)
         rows = [row for _, row in ranked[(page - 1) * per_page:page * per_page]]
     else:
-        total = c.execute("SELECT COUNT(*) FROM artist").fetchone()[0]
-        rows = c.execute(
-            "SELECT * FROM artist ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?",
-            (per_page, (page - 1) * per_page),
-        ).fetchall()
+        total = len(rows)
+        rows = rows[(page - 1) * per_page:page * per_page]
+    available_roles = role_options(c)
     items = []
     for row in rows:
         item = dict(row)
-        item["roles"] = _roles(c, item["artist_id"])
+        item["roles"] = _roles(c, item["artist_id"], available_roles)
+        item.update(genres.entity_genre_data(c, "artist", item["artist_id"]))
         cover = images.cover_info(c, "artist", item)
         item["cover"], item["cover_full"] = cover["cover"], cover["original"]
         items.append(item)
@@ -154,7 +204,7 @@ def item_artist_data(c, item_id):
     }
 
 
-def create_artist(c, name, item_id=None, roles=None, color=None):
+def create_artist(c, name, item_id=None, roles=None, color=None, genre_ids=None):
     name = (name or "").strip()
     if not name:
         raise ValueError("Name is required")
@@ -166,6 +216,8 @@ def create_artist(c, name, item_id=None, roles=None, color=None):
     )
     if roles is not None:
         _set_roles(c, artist_id, roles)
+    if genre_ids is not None:
+        genres.set_entity_genres(c, "artist", artist_id, genre_ids)
     if item_id is not None:
         if not c.execute("SELECT 1 FROM item WHERE item_id=?", (item_id,)).fetchone():
             raise ValueError("Unknown item")
@@ -207,6 +259,8 @@ def update_artist(c, artist_id, data):
     if "roles" in data:
         _set_roles(c, artist_id, data["roles"])
         c.execute("UPDATE artist SET last_modified_at=? WHERE artist_id=?", (db.now(), artist_id))
+    if "genre_ids" in data:
+        genres.set_entity_genres(c, "artist", artist_id, data["genre_ids"])
     if "color" in data:
         color = _color(data["color"])
         if color != current["color"]:
@@ -265,6 +319,11 @@ def merge_artists(c, data):
         )
     roles = list(dict.fromkeys(_roles(c, keeper_id) + _roles(c, donor_id)))
     _set_roles(c, keeper_id, roles)
+    genre_ids = list(dict.fromkeys(
+        genres.entity_genre_data(c, "artist", keeper_id)["genre_ids"]
+        + genres.entity_genre_data(c, "artist", donor_id)["genre_ids"]
+    ))
+    genres.set_entity_genres(c, "artist", keeper_id, genre_ids)
     if not keeper["color"] and donor["color"]:
         c.execute("UPDATE artist SET color=? WHERE artist_id=?", (donor["color"], keeper_id))
     if c.total_changes > before or roles:
