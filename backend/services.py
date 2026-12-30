@@ -54,7 +54,7 @@ def press(c, item_id):
     log_event(c, item_id, event_message(c, it, "press"))
     subitem_id = None
     if it["measurable"]:
-        subitem_id = create_subitem(c, item_id)["id"]
+        subitem_id = create_subitem(c, item_id, {"latest": t})["id"]
     elif it["consumable"]:
         row = c.execute("""SELECT id FROM subitem WHERE item_id=? AND latest IS NULL
             ORDER BY position ASC, id ASC LIMIT 1""", (item_id,)).fetchone()
