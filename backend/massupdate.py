@@ -5,7 +5,7 @@ from . import artists, db, groups, images, services as svc, transfer
 
 PROPS = {"item": ["name", "type", "subtype", "franchise", "series", "latest", "started", "finished", "link",
                   "active", "potential", "consumable", "measurable", "year", "artists"],
-         "subitem": ["item_id", "item_name", "position", "name", "latest", "note", "link"],
+         "subitem": ["item_id", "item_name", "position", "name", "latest", "air_date", "note", "link"],
          "franchise": ["name"], "series": ["name", "franchise"]}
 ID = {"item": "item_id", "subitem": "subitem_id", "franchise": "franchise_id", "series": "series_id"}
 KIND = {v: k for k, v in ID.items()}
@@ -18,15 +18,36 @@ QUERY = {"item": """SELECT i.*, t.name AS type, s.name AS subtype, f.name AS fra
          "franchise": "SELECT f.* FROM franchise f ORDER BY f.name COLLATE NATSORT",
          "series": "SELECT se.*, f.name AS franchise FROM series se LEFT JOIN franchise f ON f.franchise_id=se.franchise_id ORDER BY se.name COLLATE NATSORT"}
 
-def export_update(c, kind, props, covers):
+def export_update(c, kind, props, covers, filters=None):
     bad = [p for p in props if p not in PROPS[kind]]
     if bad: raise ValueError(f"Unknown properties: {', '.join(bad)}")
     if covers not in ("none", "all", "missing"): raise ValueError("covers must be none, all or missing")
     if not props and covers == "none": raise ValueError("Choose at least one property or covers")
+    filters = {} if filters is None else filters
+    valid_filters = {"artist", "subtype", "year", "genre", "artists"}
+    if not isinstance(filters, dict) or set(filters) - valid_filters:
+        raise ValueError("Unknown item export filter")
+    if kind != "item" and filters:
+        raise ValueError("Item filters can only be used when exporting items")
+    clauses, params = [], []
+    expressions = {
+        "artist": "EXISTS(SELECT 1 FROM effective_item_artist eia WHERE eia.item_id=i.item_id)",
+        "artists": "EXISTS(SELECT 1 FROM item_artist ia WHERE ia.item_id=i.item_id)",
+        "subtype": "i.subtype_id IS NOT NULL",
+        "year": "i.year IS NOT NULL",
+        "genre": "EXISTS(SELECT 1 FROM effective_item_genre eig WHERE eig.item_id=i.item_id)",
+    }
+    for field, value in filters.items():
+        if value not in ("empty", "non_empty"):
+            raise ValueError(f"Invalid {field} filter")
+        clauses.append(f"{expressions[field]} IS {'NOT ' if value == 'empty' else ''}TRUE")
     if kind == "subitem": props = list(dict.fromkeys(["item_id", "item_name", *props]))
     out = io.StringIO(); w = csv.writer(out); cv = covers != "none"
     w.writerow([ID[kind]] + props + (["image_url", "image_key"] if cv else []))
-    for r in c.execute(QUERY[kind]).fetchall():
+    query = QUERY[kind]
+    if clauses:
+        query = query.replace(" ORDER BY ", " WHERE " + " AND ".join(clauses) + " ORDER BY ", 1)
+    for r in c.execute(query, params).fetchall():
         r = dict(r)
         if covers == "missing" and images.cover_info(c, kind, r)["cover"]: continue  # shown cover (own or inherited) counts as "has a cover"
         values = []
@@ -92,7 +113,7 @@ def _subitem_row(c, row):
         except ValueError as error: raise ValueError(f"Bad subitem_id '{subitem_id}'") from error
         if not old: raise ValueError(f"Unknown subitem_id '{subitem_id}'")
     data = {"item_id": item_id}
-    for key in ("name", "latest", "note", "link"):
+    for key in ("name", "latest", "air_date", "note", "link"):
         if key in row:
             data[key] = _v(row, key)
     moved = old is not None and old["item_id"] != item_id

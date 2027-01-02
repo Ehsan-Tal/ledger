@@ -98,10 +98,41 @@ def create_subitem(c, item_id, data=None):
         raise ValueError("Note must be text of 280 characters or fewer")
     if link is not None and not isinstance(link, str):
         raise ValueError("Link must be text")
-    latest = to_iso(data.get("latest"))
-    sid = c.execute("""INSERT INTO subitem(position,name,latest,note,link,created,item_id)
-        VALUES(?,?,?,?,?,?,?)""", (position, name, latest, note, link, now(), item_id)).lastrowid
+    latest, air_date = to_iso(data.get("latest")), to_iso(data.get("air_date"))
+    sid = c.execute("""INSERT INTO subitem(position,name,latest,air_date,note,link,created,item_id)
+        VALUES(?,?,?,?,?,?,?,?)""", (position, name, latest, air_date, note, link, now(), item_id)).lastrowid
     return get_subitem(c, sid)
+
+def create_subitems(c, item_id, count, starting_position):
+    if not c.execute("SELECT 1 FROM item WHERE item_id=?", (item_id,)).fetchone():
+        raise ValueError("Unknown item")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        raise ValueError("Count must be a positive integer")
+    if isinstance(starting_position, bool) or not isinstance(starting_position, int):
+        raise ValueError("Starting position must be an integer")
+    if starting_position < 1:
+        raise ValueError("Starting position must be positive")
+    maximum = _subitem_position(c, item_id)
+    if maximum is not None and starting_position <= maximum:
+        starting_position = max(0, maximum) + 1
+    return [
+        create_subitem(c, item_id, {"position": starting_position + offset})
+        for offset in range(count)
+    ]
+
+def subitem_summary(c, item_id):
+    row = c.execute("""SELECT COUNT(*) AS total,
+        COUNT(NULLIF(TRIM(name),'')) AS names,
+        COUNT(NULLIF(TRIM(note),'')) AS notes,
+        COUNT(NULLIF(TRIM(link),'')) AS links,
+        COUNT(cover_id) AS covers
+        FROM subitem WHERE item_id=?""", (item_id,)).fetchone()
+    return dict(row)
+
+def delete_subitems(c, item_id):
+    summary = subitem_summary(c, item_id)
+    summary["deleted"] = c.execute("DELETE FROM subitem WHERE item_id=?", (item_id,)).rowcount
+    return summary
 
 def update_subitem(c, subitem_id, data):
     old = get_subitem(c, subitem_id)
@@ -129,10 +160,12 @@ def update_subitem(c, subitem_id, data):
         values["link"] = data["link"]
     if "latest" in data:
         values["latest"] = to_iso(data["latest"])
-    c.execute("UPDATE subitem SET position=?,item_id=?,name=?,note=?,link=?,latest=? WHERE id=?",
+    if "air_date" in data:
+        values["air_date"] = to_iso(data["air_date"])
+    c.execute("UPDATE subitem SET position=?,item_id=?,name=?,note=?,link=?,latest=?,air_date=? WHERE id=?",
               (values["position"], values["item_id"], values.get("name", old["name"]),
                values.get("note", old["note"]), values.get("link", old["link"]),
-               values.get("latest", old["latest"]), subitem_id))
+               values.get("latest", old["latest"]), values.get("air_date", old["air_date"]), subitem_id))
     return get_subitem(c, subitem_id)
 
 def delete_subitem(c, subitem_id):

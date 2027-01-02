@@ -264,10 +264,70 @@ def put_cfg(b: Body):
             else: c.execute("INSERT OR REPLACE INTO configuration VALUES(?,?)", (k, json.dumps(v)))
     return cfg()
 
+def _subitem_furnishing_ids(c):
+    row = c.execute(
+        "SELECT value FROM configuration WHERE key='subitem_furnishing_docket'"
+    ).fetchone()
+    ids = json.loads(row[0]) if row else []
+    if not isinstance(ids, list) or any(not isinstance(value, str) for value in ids):
+        raise ValueError("Subitem furnishing docket is invalid")
+    return list(dict.fromkeys(ids))
+
+@router.get("/subitem-furnishing-docket")
+def subitem_furnishing_docket():
+    with tx() as c:
+        ids = _subitem_furnishing_ids(c)
+        if not ids:
+            return {"items": []}
+        rows = c.execute(
+            f"SELECT item_id,name FROM item WHERE item_id IN ({','.join('?' for _ in ids)}) "
+            "ORDER BY name COLLATE NATSORT",
+            ids,
+        )
+        return {"items": [dict(row) for row in rows]}
+
+@router.post("/subitem-furnishing-docket")
+def request_subitem_furnishing(b: Body):
+    item_id = b.model_dump().get("item_id")
+    if not isinstance(item_id, str) or not item_id:
+        raise HTTPException(400, "item_id is required")
+    with tx() as c:
+        if not c.execute("SELECT 1 FROM item WHERE item_id=?", (item_id,)).fetchone():
+            raise HTTPException(404, "Unknown item")
+        ids = _subitem_furnishing_ids(c)
+        already_requested = item_id in ids
+        if not already_requested:
+            ids.append(item_id)
+            c.execute(
+                "INSERT OR REPLACE INTO configuration(key,value) VALUES(?,?)",
+                ("subitem_furnishing_docket", json.dumps(ids)),
+            )
+        return {"ok": True, "already_requested": already_requested}
+
+@router.delete("/subitem-furnishing-docket/{item_id}")
+def remove_subitem_furnishing_request(item_id: str):
+    with tx() as c:
+        ids = [value for value in _subitem_furnishing_ids(c) if value != item_id]
+        if ids:
+            c.execute(
+                "INSERT OR REPLACE INTO configuration(key,value) VALUES(?,?)",
+                ("subitem_furnishing_docket", json.dumps(ids)),
+            )
+        else:
+            c.execute("DELETE FROM configuration WHERE key='subitem_furnishing_docket'")
+        return {"ok": True}
+
 @router.get("/export/update")
-def eupdate(kind: str, props: str = "", covers: str = "none"):
+def eupdate(kind: str, props: str = "", covers: str = "none", filters: str = "{}"):
     if kind not in massupdate.PROPS: raise HTTPException(404)
-    with tx() as c: data = massupdate.export_update(c, kind, [p for p in props.split(",") if p], covers)
+    try:
+        selected_filters = json.loads(filters)
+    except json.JSONDecodeError as error:
+        raise HTTPException(400, "Invalid item filters") from error
+    with tx() as c:
+        data = massupdate.export_update(
+            c, kind, [p for p in props.split(",") if p], covers, selected_filters
+        )
     return Response(data, media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=update-{kind}.csv"})
 
 @router.post("/jobs/csv-update")  # must be declared before /jobs/{kind}

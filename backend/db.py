@@ -337,6 +337,11 @@ def _exclusive_status_flags(c):
 
 MIGRATIONS.append(_exclusive_status_flags)
 
+def _subitem_air_date(c):
+    c.execute("ALTER TABLE subitem ADD COLUMN air_date TEXT")
+
+MIGRATIONS.append(_subitem_air_date)
+
 def explain(e):
     s = str(e)
     return "That name is already in use" if "UNIQUE constraint failed" in s and "name" in s else s

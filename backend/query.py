@@ -5,7 +5,11 @@ from . import genres, images, services as svc
 
 SECTIONS = {"reading", "daily", "doing", "watching", "listening", "tools", "all", "franchises", "series", "artists"}
 ITEM_SECTIONS = SECTIONS - {"franchises", "series", "artists"}
-ATOMS = {"touch", "event", "want", "confetti", "noaction", "google", "link"}
+ATOMS = {
+    "touch", "event", "want", "confetti", "noaction", "google", "link",
+    "party", "mo", "confetti_explosions", "confetti_falling",
+    "sparkle_cursor", "balloons", "google_artist",
+}
 ITEM_PROPS = {"cover", "subtype", "franchise", "series", "link", "started", "latest", "finished", "repeat", "progress", "active"}  # card properties (the name is always shown)
 COLL_PROPS = {"cover", "started", "latest"}
 # Default press actions per section and view (user-toggleable per view). Empty list = nothing happens.
@@ -294,4 +298,5 @@ def list_wheel_items(c, section, page=1, per_page=90, artists_filter=None, artis
         ci = images.cover_info(c, "item", r)
         r["cover"], r["cover_full"] = ci["cover"], ci["original"]
         r.update(artists.item_artist_data(c, r["item_id"]))
+        r.update(genres.item_genre_data(c, r["item_id"]))
     return {"items": rows, "total": total, "page": page, "per_page": per_page}

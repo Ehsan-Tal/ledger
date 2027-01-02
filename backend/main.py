@@ -84,6 +84,26 @@ def subitems(iid: str):
 def subitem_create(iid: str, b: Body):
     with tx() as c: return svc.create_subitem(c, iid, b.model_dump())
 
+@app.get("/api/items/{iid}/subitems/summary")
+def subitems_summary(iid: str):
+    with tx() as c:
+        if not c.execute("SELECT 1 FROM item WHERE item_id=?", (iid,)).fetchone():
+            raise HTTPException(404)
+        return svc.subitem_summary(c, iid)
+
+@app.post("/api/items/{iid}/subitems/batch")
+def subitems_batch_create(iid: str, b: Body):
+    data = b.model_dump()
+    with tx() as c:
+        return svc.create_subitems(c, iid, data.get("count"), data.get("starting_position"))
+
+@app.delete("/api/items/{iid}/subitems")
+def subitems_delete(iid: str):
+    with tx() as c:
+        if not c.execute("SELECT 1 FROM item WHERE item_id=?", (iid,)).fetchone():
+            raise HTTPException(404)
+        return svc.delete_subitems(c, iid)
+
 @app.get("/api/subitems/{sid}")
 def subitem_get(sid: int):
     with tx() as c:
